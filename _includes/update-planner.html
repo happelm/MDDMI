@@ -716,6 +716,8 @@
   $('addWin').addEventListener('click', function () {
     var id = 'w' + Date.now().toString(36);
     state.wins.push(win(id, 'Window ' + (state.wins.length + 1), { start: isoDate(patchTuesday()) }));
+    // rings without a window get the new one; otherwise adding a window changes nothing on the timeline
+    state.rings.forEach(function (r) { if (!winById(r.win)) r.win = id; });
     custom(); renderWins(); renderRings(); update();
   });
   $('rings').addEventListener('input', onRing); $('rings').addEventListener('change', onRing);
