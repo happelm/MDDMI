@@ -44,8 +44,6 @@ title: 'Maintenance window planner'
   .mwp table.result th, .mwp table.result td { padding: 5px 8px; border-bottom: 1px solid #eaeef2; text-align: left; white-space: nowrap; overflow-wrap: normal; }
   .mwp .pass { color: #1a7f37; font-weight: 600; }
   .mwp .fail { color: #cf222e; font-weight: 600; }
-  .mwp fieldset.sticky.on { position: sticky; top: 54px; z-index: 5; background: #fff; box-shadow: 0 -12px 0 0 #fff, 0 6px 12px -8px rgba(31,35,40,.35); }
-  .mwp fieldset.sticky.on .chart { max-height: 52vh; overflow: auto; }
   .mwp .zoombar { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 8px; }
   .mwp .zoombar button.small { min-width: 32px; }
   .mwp .zoombar .pin { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; font-size: 13px; margin: 0 0 0 12px; }
@@ -58,8 +56,35 @@ title: 'Maintenance window planner'
   .mwp .zscroll div { position: absolute; top: 2px; bottom: 2px; min-width: 24px; background: #8c959f; border-radius: 5px; cursor: grab; }
   .mwp .zscroll div:hover, .mwp .zscroll.drag div { background: #57606a; }
   .mwp .chart svg [data-t] { cursor: zoom-in; }
-  .mwp fieldset.sticky .errors, .mwp fieldset.sticky .warns { margin: 4px 0 8px; }
-  @media (max-width: 700px) { .mwp fieldset.sticky.on { position: static; box-shadow: none; } .mwp fieldset.sticky.on .chart { max-height: none; } .mwp .zoombar .pin { display: none; } }
+  .mwp .errors, .mwp .warns { margin: 4px 0 8px; }
+  /* parameter blade */
+  .mwp .blade { display: none; position: fixed; top: 44px; right: 0; bottom: 0; width: 440px; box-sizing: border-box; overflow-y: auto; background: #fff;
+    border-left: 1px solid #d0d7de; box-shadow: -6px 0 16px rgba(31,35,40,.10); padding: 0 16px 40px; z-index: 8; }
+  body.mwp-blade .mwp .blade { display: block; }
+  .mwp .bhead { position: sticky; top: 0; z-index: 1; background: #fff; display: flex; align-items: center; gap: 8px; padding: 12px 0 10px; margin-bottom: 6px; border-bottom: 1px solid #d0d7de; }
+  .mwp .bhead strong { font-size: 16px; }
+  .mwp .bhead button { margin-left: auto; }
+  .mwp .blade fieldset { padding: 8px 12px 12px; margin-bottom: 14px; }
+  .mwp .blade .row { grid-template-columns: 1fr 1fr; }
+  .mwp .blade table.rings thead { display: none; }
+  .mwp .blade table.rings tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; padding: 8px 0; border-bottom: 1px solid #d0d7de; }
+  .mwp .blade table.rings td { border: 0; padding: 0; }
+  .mwp .blade table.rings td::before { content: attr(data-l); display: block; font-size: 12px; color: #57606a; }
+  .mwp .blade table.rings td.name { grid-column: 1 / -1; }
+  .mwp .blade table.rings input[type=number], .mwp .blade table.rings input[type=text] { width: 100%; min-width: 0; }
+  .mwp .btab { position: fixed; right: 0; top: 140px; z-index: 8; writing-mode: vertical-rl; border-radius: 6px 0 0 6px; padding: 12px 6px;
+    background: #0078d4; border-color: #0078d4; color: #fff; font-weight: 600; box-shadow: -2px 2px 8px rgba(31,35,40,.2); }
+  body.mwp-blade .mwp .btab { display: none; }
+  body.mwp-blade .content { max-width: 1540px; padding-left: 32px; padding-right: 472px; }
+  @media (min-width: 901px) and (max-width: 1599px) {
+    body.mwp-blade .sidenav { display: none; position: fixed; top: 44px; left: 0; bottom: 0; background: #fff; z-index: 9; width: 290px; height: auto; }
+    body.mwp-blade .topbar .menu-btn { display: inline-block; }
+    body.mwp-blade.nav-open .sidenav { display: block; box-shadow: 4px 0 12px rgba(0,0,0,.15); }
+  }
+  @media (max-width: 900px) {
+    .mwp .blade { width: 100%; }
+    body.mwp-blade .content { padding-right: 16px; }
+  }
   .mwp .csp { color: #8250df; font-size: 12px; font-weight: 400; }
   @media (max-width: 700px) {
     .mwp table.rings thead { display: none; }
@@ -77,7 +102,7 @@ title: 'Maintenance window planner'
 lab results – check it against a real device before you promise a restart time.</p></blockquote>
 
 <p>Combine update rings with Windows <strong>maintenance windows</strong> and see on a timeline when each ring installs the monthly quality update
-and when the device restarts: inside the window, or forced outside it by an expired deadline. A second chart zooms into the restart day.
+and when the device restarts: inside the window, or forced outside it by an expired deadline. Zoom in with the mouse wheel; the optional day view lines up install and restart days of all rings on one 24-hour axis. Month, windows and rings sit in the <strong>Parameters</strong> panel on the right.
 The page signs in nowhere and sends nothing: everything stays in your browser.</p>
 
 <div class="mwp" id="mwp">
@@ -89,15 +114,15 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
   <div class="story" id="story"></div>
 </fieldset>
 
-<fieldset id="tlBox" class="sticky">
+<fieldset id="tlBox">
   <legend>2. Timeline</legend>
   <div class="zoombar">
     <button type="button" class="small" id="zOut" title="Zoom out">−</button>
     <button type="button" class="small" id="zIn" title="Zoom in">+</button>
     <button type="button" class="small" id="zAll">Show all</button>
     <span class="hint" id="zInfo">Mouse wheel over the timeline: zoom · drag: move · double-click: show all · click a restart diamond: zoom to that day</span>
-    <label class="pin"><input type="checkbox" id="det" checked> Day detail</label>
-    <label class="pin"><input type="checkbox" id="pin" checked> Keep visible while scrolling</label>
+    <label class="pin"><input type="checkbox" id="det"> Day view (24 h)</label>
+    <button type="button" class="small" id="bOpen2">Parameters</button>
   </div>
   <ul class="errors" id="errors"></ul>
   <ul class="warns" id="warns"></ul>
@@ -111,40 +136,7 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
 </fieldset>
 
 <fieldset>
-  <legend>3. Month and assumptions</legend>
-  <div class="row">
-    <div><label for="month">Update month</label><input type="month" id="month"></div>
-    <div><label for="scan">Device scans at</label><input type="time" id="scan" value="10:00"></div>
-    <div><label for="inst">Install takes (hours)</label><input type="number" id="inst" min="0.25" max="12" step="0.25" value="1"></div>
-    <div><label for="off">Device off after the scan (days)</label><input type="number" id="off" min="0" max="30" value="0"></div>
-  </div>
-  <p class="hint">The device scans at that time on the day its ring offers the update. "Install takes" is the time from install start to the pending restart.
-    "Device off" adds a row per ring for a device that is switched off right after the scan (0 = no extra row). Windows that pass while it's off are missed.</p>
-  <p class="hint" id="ptInfo"></p>
-</fieldset>
-
-<fieldset>
-  <legend>4. Maintenance windows</legend>
-  <p class="hint">Intune admin center → Devices → Manage devices → <strong>Maintenance windows</strong> → Create policy. Times are device local time.
-    Settings marked <span class="csp">CSP only</span> are not in the Intune page – they exist only in the Policy CSP.</p>
-  <div id="wins"></div>
-  <div class="actions"><button type="button" id="addWin">Add window</button></div>
-</fieldset>
-
-<fieldset>
-  <legend>5. Rings</legend>
-  <div class="tablewrap">
-  <table class="rings">
-    <thead><tr><th>Ring name</th><th>Quality deferral (days)</th><th>Quality deadline (days)</th><th>Grace period (days)</th>
-      <th>Use deadline settings</th><th>Auto reboot before deadline</th><th>Maintenance window</th><th></th></tr></thead>
-    <tbody id="rings"></tbody>
-  </table>
-  </div>
-  <div class="actions"><button type="button" id="addRing">Add ring</button></div>
-</fieldset>
-
-<fieldset>
-  <legend>6. Settings and dates</legend>
+  <legend>3. Result: settings and dates</legend>
   <div class="tablewrap"><table class="result" id="result"></table></div>
   <div class="actions"><button type="button" id="cpMd">Copy as Markdown table</button></div>
 </fieldset>
@@ -190,6 +182,44 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
     Community: <a href="https://joostgelijsteen.com/maintenance-windows-for-windows-in-intune/">Joost Gelijsteen – Maintenance windows for Windows in Intune</a>,
     <a href="https://patchmypc.com/blog/maintenance-window-os-drivers-updates-intune/">Rudy Ooms (Patch My PC) – Maintenance windows for OS and driver updates</a>.</p>
 </fieldset>
+
+<button type="button" class="btab" id="bOpen">‹ Parameters</button>
+<aside class="blade" id="blade" aria-label="Parameters">
+<div class="bhead"><strong>Parameters</strong><span class="hint">every change redraws the timeline</span><button type="button" class="small" id="bClose">Hide ›</button></div>
+
+<fieldset>
+  <legend>Month and assumptions</legend>
+  <div class="row">
+    <div><label for="month">Update month</label><input type="month" id="month"></div>
+    <div><label for="scan">Device scans at</label><input type="time" id="scan" value="10:00"></div>
+    <div><label for="inst">Install takes (hours)</label><input type="number" id="inst" min="0.25" max="12" step="0.25" value="1"></div>
+    <div><label for="off">Device off after the scan (days)</label><input type="number" id="off" min="0" max="30" value="0"></div>
+  </div>
+  <p class="hint">The device scans at that time on the day its ring offers the update. "Install takes" is the time from install start to the pending restart.
+    "Device off" adds a row per ring for a device that is switched off right after the scan (0 = no extra row). Windows that pass while it's off are missed.</p>
+  <p class="hint" id="ptInfo"></p>
+</fieldset>
+
+<fieldset>
+  <legend>Maintenance windows</legend>
+  <p class="hint">Intune admin center → Devices → Manage devices → <strong>Maintenance windows</strong> → Create policy. Times are device local time.
+    Settings marked <span class="csp">CSP only</span> are not in the Intune page – they exist only in the Policy CSP.</p>
+  <div id="wins"></div>
+  <div class="actions"><button type="button" id="addWin">Add window</button></div>
+</fieldset>
+
+<fieldset>
+  <legend>Rings</legend>
+  <div class="tablewrap">
+  <table class="rings">
+    <thead><tr><th>Ring name</th><th>Quality deferral (days)</th><th>Quality deadline (days)</th><th>Grace period (days)</th>
+      <th>Use deadline settings</th><th>Auto reboot before deadline</th><th>Maintenance window</th><th></th></tr></thead>
+    <tbody id="rings"></tbody>
+  </table>
+  </div>
+  <div class="actions"><button type="button" id="addRing">Add ring</button></div>
+</fieldset>
+</aside>
 
 </div>
 
@@ -455,7 +485,7 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
   function diamond(x, y, col) { return '<path d="M ' + x.toFixed(1) + ' ' + (y - 8) + ' l 7 7 l -7 7 l -7 -7 z" fill="' + col + '"/>'; }
   var C = { win: '#e9dcfb', last: '#c9a8f5', winEdge: '#8250df', blue: '#0078d4', grace: '#d4a72c', inst: '#2da44e', forced: '#cf222e', ok: '#1a7f37', txt: '#1f2328', mut: '#57606a', faint: '#8c959f', grid: '#e5e7eb', wk: '#f3f4f6' };
 
-  var view = null, geo = null, showDet = true;
+  var view = null, geo = null, showDet = false;
   var HOWCOL = { window: '#1a7f37', forced: '#cf222e', auto: '#8c959f', blocked: '#8c959f' };
   var HOWLBL = { window: ' restart', forced: ' forced restart', auto: ' earliest restart (no deadline)', blocked: ' no window ahead' };
   function buildSvg() {
@@ -820,13 +850,19 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
   $('zIn').addEventListener('click', function () { if (geo) zoomAt((geo.vs + geo.ve) / 2, 0.6); });
   $('zOut').addEventListener('click', function () { if (geo) zoomAt((geo.vs + geo.ve) / 2, 1 / 0.6); });
   $('zAll').addEventListener('click', function () { view = null; draw(); });
-  var pinned = true;
-  try { pinned = localStorage.getItem('mddmi.mwp.pin') !== '0'; showDet = localStorage.getItem('mddmi.mwp.det') !== '0'; } catch (e) { /* no storage */ }
+  try { showDet = localStorage.getItem('mddmi.mwp.det') === '1'; } catch (e) { /* no storage */ }
   $('det').checked = showDet;
   $('det').addEventListener('change', function () { showDet = $('det').checked; try { localStorage.setItem('mddmi.mwp.det', showDet ? '1' : '0'); } catch (e) { /* no storage */ } draw(); });
-  function applyPin() { $('pin').checked = pinned; $('tlBox').classList.toggle('on', pinned); }
-  $('pin').addEventListener('change', function () { pinned = $('pin').checked; try { localStorage.setItem('mddmi.mwp.pin', pinned ? '1' : '0'); } catch (e) { /* no storage */ } applyPin(); });
-  applyPin();
+  var bladeOpen = window.innerWidth > 900;
+  try { var bs = localStorage.getItem('mddmi.mwp.blade'); if (bs !== null && window.innerWidth > 900) bladeOpen = bs === '1'; } catch (e) { /* no storage */ }
+  function setBlade(open) {
+    bladeOpen = open; document.body.classList.toggle('mwp-blade', open);
+    try { localStorage.setItem('mddmi.mwp.blade', open ? '1' : '0'); } catch (e) { /* no storage */ }
+  }
+  document.body.classList.toggle('mwp-blade', bladeOpen);
+  $('bOpen').addEventListener('click', function () { setBlade(true); });
+  $('bOpen2').addEventListener('click', function () { setBlade(!bladeOpen); });
+  $('bClose').addEventListener('click', function () { setBlade(false); });
 
   renderAll();
 })();
