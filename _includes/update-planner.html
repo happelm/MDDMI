@@ -428,7 +428,6 @@
       if (!intIn(r.fd === undefined ? 0 : r.fd, 0, 365)) errs.push(n + 'feature deferral must be 0–365 days.');
       if (!intIn(r.fdl === undefined ? 2 : r.fdl, 0, 30)) errs.push(n + 'feature deadline must be 0–30 days.');
       if (r.ud !== false && (+r.dl === 0 || +r.fdl === 0)) warns.push(n + 'deadline 0 exists in the Windows Update CSP, but the update ring doesn\'t offer it. VERIFY: settings catalog.');
-      if (r.ud !== false && (+r.dl === 1 || +r.fdl === 1)) warns.push(n + 'deadline 1: the portal saved it in class, the Intune documentation lists 2–30.');
       if (MODE === 'rings' && r.ud !== false && intIn(r.qd, 0, 30) && intIn(r.dl, 0, 30) && intIn(r.gr, 0, 7) && (+r.qd + +r.dl + +r.gr) > 7)
         warns.push(n + 'deferral + deadline + grace = ' + (+r.qd + +r.dl + +r.gr) + ' days – more than the 7 days Microsoft recommends for quality updates.');
     });
