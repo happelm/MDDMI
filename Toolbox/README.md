@@ -25,8 +25,8 @@ Web pages that show your update settings on a timeline. Same as the builders: no
 
 | Page | Purpose | Lab |
 |---|---|---|
-| [Update ring planner](https://happelm.github.io/MDDMI/Toolbox/Builders/update-ring-planner.html) | Plan update rings and see on a timeline when each ring gets the monthly update and when the restart is forced. Download the timeline as PNG or SVG. | 3.3 |
-| [Maintenance window planner](https://happelm.github.io/MDDMI/Toolbox/Builders/maintenance-window-planner.html) | Update rings combined with maintenance windows: see when each ring installs and restarts – inside the window or forced outside it by the deadline – with a zoom on the restart day and ready-made scenarios. Download as PNG or SVG. | 3.3 |
+| [Update ring planner](https://happelm.github.io/MDDMI/Toolbox/Builders/update-ring-planner.html) | For devices with users: plan update rings and see on a timeline when each ring gets the monthly update and when the restart is forced. Zoom, scenarios, download as PNG or SVG. | 3.3 |
+| [Maintenance window planner](https://happelm.github.io/MDDMI/Toolbox/Builders/maintenance-window-planner.html) | For kiosks, shop floor and other userless or critical devices: update rings combined with maintenance windows: see when each ring installs and restarts – inside the window or forced outside it by the deadline – with a zoom on the restart day and ready-made scenarios. Download as PNG or SVG. | 3.3 |
 
 ## Run a script
 

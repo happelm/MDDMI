@@ -1,0 +1,849 @@
+{% raw %}
+<style>
+  .mwp fieldset { border: 1px solid #d0d7de; border-radius: 6px; padding: 12px 16px 16px; margin: 0 0 20px; min-width: 0; }
+  .mwp legend { font-weight: 600; padding: 0 6px; }
+  .mwp label { display: block; font-weight: 600; font-size: 14px; margin: 10px 0 4px; }
+  .mwp .hint { font-weight: 400; color: #57606a; font-size: 13px; }
+  .mwp input[type=text], .mwp input[type=number], .mwp input[type=month], .mwp input[type=time], .mwp input[type=date], .mwp select { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px;
+    padding: 5px 8px; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; }
+  .mwp .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0 16px; }
+  .mwp .row > div { display: flex; flex-direction: column; }
+  .mwp .row > div > label { flex: 1; display: flex; align-items: flex-end; flex-wrap: wrap; gap: 0 4px; }
+  .mwp .inline label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; margin: 4px 14px 4px 0; }
+  .mwp .item { border: 1px solid #e1e4e8; border-left: 4px solid #8250df; border-radius: 6px; padding: 8px 12px 12px; margin: 12px 0; }
+  .mwp .item h3 { font-size: 15px; margin: 4px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .mwp button { font: inherit; font-size: 14px; padding: 5px 14px; border: 1px solid #d0d7de; border-radius: 6px; background: #f6f8fa; cursor: pointer; white-space: nowrap; }
+  .mwp button.primary { background: #0078d4; border-color: #0078d4; color: #fff; }
+  .mwp button.small { font-size: 12px; padding: 2px 10px; }
+  .mwp button.scn { text-align: left; white-space: normal; }
+  .mwp button.scn.on { border-color: #8250df; background: #fbefff; }
+  .mwp button:hover { filter: brightness(0.96); }
+  .mwp button:disabled { opacity: .5; cursor: default; }
+  .mwp .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+  .mwp .scns { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+  .mwp .scns button strong { display: block; font-size: 14px; }
+  .mwp .scns button span { display: block; font-size: 12px; color: #57606a; }
+  .mwp .story { background: #fbefff; border-left: 4px solid #8250df; padding: 8px 12px; font-size: 14px; margin-top: 12px; }
+  .mwp .errors { color: #cf222e; font-size: 14px; margin: 8px 0; padding-left: 20px; }
+  .mwp .warns { color: #9a6700; font-size: 14px; margin: 8px 0; padding-left: 20px; }
+  .mwp table { font-size: 13px; }
+  .mwp td, .mwp th { overflow-wrap: anywhere; }
+  .mwp table.rings { width: 100%; border-collapse: collapse; display: table; }
+  .mwp table.rings th, .mwp table.rings td { padding: 4px 6px; border-bottom: 1px solid #eaeef2; text-align: left; vertical-align: middle; }
+  .mwp table.rings input[type=text] { min-width: 120px; }
+  .mwp table.rings input[type=number] { width: 70px; }
+  .mwp .tablewrap { overflow-x: auto; }
+  .mwp .chart { border: 1px solid #d0d7de; border-radius: 6px; overflow-x: auto; background: #fff; }
+  .mwp .chart svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  .mwp table.result { width: 100%; border-collapse: collapse; display: table; font-size: 13px; }
+  .mwp table.result th, .mwp table.result td { padding: 5px 8px; border-bottom: 1px solid #eaeef2; text-align: left; white-space: nowrap; overflow-wrap: normal; }
+  .mwp .pass { color: #1a7f37; font-weight: 600; }
+  .mwp .fail { color: #cf222e; font-weight: 600; }
+  .mwp .zoombar { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 8px; }
+  .mwp .zoombar button.small { min-width: 32px; }
+  .mwp .zoombar .pin { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; font-size: 13px; margin: 0 0 0 12px; }
+  .mwp .zoombar #zInfo { flex: 1 1 300px; }
+  .mwp .chart svg { touch-action: pan-y; }
+  .mwp .chart.drag { cursor: grabbing; }
+  .mwp .chart, .mwp .zscroll { -webkit-user-select: none; user-select: none; }
+  .mwp .zscroll { position: relative; height: 14px; margin: 6px 0 0; background: #eaeef2; border-radius: 7px; cursor: pointer; touch-action: none; }
+  .mwp .zscroll[hidden] { display: none; }
+  .mwp .zscroll div { position: absolute; top: 2px; bottom: 2px; min-width: 24px; background: #8c959f; border-radius: 5px; cursor: grab; }
+  .mwp .zscroll div:hover, .mwp .zscroll.drag div { background: #57606a; }
+  .mwp .chart svg [data-t] { cursor: zoom-in; }
+  .mwp .errors, .mwp .warns { margin: 4px 0 8px; }
+  /* parameter blade */
+  .mwp .blade { display: none; position: fixed; top: 44px; right: 0; bottom: 0; width: 440px; box-sizing: border-box; overflow-y: auto; background: #fff;
+    border-left: 1px solid #d0d7de; box-shadow: -6px 0 16px rgba(31,35,40,.10); padding: 0 16px 40px; z-index: 8; }
+  body.mwp-blade .mwp .blade { display: block; }
+  .mwp .bhead { position: sticky; top: 0; z-index: 1; background: #fff; display: flex; align-items: center; gap: 8px; padding: 12px 0 10px; margin-bottom: 6px; border-bottom: 1px solid #d0d7de; }
+  .mwp .bhead strong { font-size: 16px; }
+  .mwp .bhead button { margin-left: auto; }
+  .mwp .blade fieldset { padding: 8px 12px 12px; margin-bottom: 14px; }
+  .mwp .blade .row { grid-template-columns: 1fr 1fr; }
+  .mwp .blade table.rings thead { display: none; }
+  .mwp .blade table.rings tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; padding: 8px 0; border-bottom: 1px solid #d0d7de; }
+  .mwp .blade table.rings td { border: 0; padding: 0; }
+  .mwp .blade table.rings td::before { content: attr(data-l); display: block; font-size: 12px; color: #57606a; }
+  .mwp .blade table.rings td.name { grid-column: 1 / -1; }
+  .mwp .blade table.rings input[type=number], .mwp .blade table.rings input[type=text] { width: 100%; min-width: 0; }
+  .mwp .btab { position: fixed; right: 0; top: 140px; z-index: 8; writing-mode: vertical-rl; border-radius: 6px 0 0 6px; padding: 12px 6px;
+    background: #0078d4; border-color: #0078d4; color: #fff; font-weight: 600; box-shadow: -2px 2px 8px rgba(31,35,40,.2); }
+  body.mwp-blade .mwp .btab { display: none; }
+  body.mwp-blade .content { max-width: 1540px; padding-left: 32px; padding-right: 472px; }
+  @media (min-width: 901px) and (max-width: 1799px) {
+    body.mwp-blade .sidenav { display: none; position: fixed; top: 44px; left: 0; bottom: 0; background: #fff; z-index: 9; width: 290px; height: auto; }
+    body.mwp-blade .topbar .menu-btn { display: inline-block; }
+    body.mwp-blade.nav-open .sidenav { display: block; box-shadow: 4px 0 12px rgba(0,0,0,.15); }
+  }
+  @media (max-width: 900px) {
+    .mwp .blade { width: 100%; }
+    body.mwp-blade .content { padding-right: 16px; }
+  }
+  .mwp .csp { color: #8250df; font-size: 12px; font-weight: 400; }
+  @media (max-width: 700px) {
+    .mwp table.rings thead { display: none; }
+    .mwp table.rings tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; padding: 8px 0; border-bottom: 1px solid #d0d7de; }
+    .mwp table.rings td { border: 0; padding: 0; }
+    .mwp table.rings td::before { content: attr(data-l); display: block; font-size: 12px; color: #57606a; }
+    .mwp table.rings td.name { grid-column: 1 / -1; }
+    .mwp table.rings input[type=number] { width: 100%; }
+  }
+</style>
+
+<div class="mwp" id="mwp">
+
+<fieldset>
+  <legend>1. Scenario</legend>
+  <p class="hint">Start with a scenario, then change the values. Each scenario shows one rule.</p>
+  <div class="scns" id="scns"></div>
+  <div class="story" id="story"></div>
+</fieldset>
+
+<fieldset id="tlBox">
+  <legend>2. Timeline</legend>
+  <div class="zoombar">
+    <button type="button" class="small" id="zOut" title="Zoom out">−</button>
+    <button type="button" class="small" id="zIn" title="Zoom in">+</button>
+    <button type="button" class="small" id="zAll">Show all</button>
+    <span class="hint" id="zInfo">Mouse wheel over the timeline: zoom · drag: move · double-click: show all · click a restart diamond: zoom to that day</span>
+    <label class="pin"><input type="checkbox" id="det"> Day view (24 h)</label>
+    <button type="button" class="small" id="bOpen2">Parameters</button>
+  </div>
+  <ul class="errors" id="errors"></ul>
+  <ul class="warns" id="warns"></ul>
+  <div class="chart" id="chart"></div>
+  <div class="zscroll" id="zs" hidden title="Drag to move the zoomed timeline"><div id="zt"></div></div>
+  <div class="actions">
+    <button type="button" class="primary" id="dlPng">Download PNG</button>
+    <button type="button" id="dlSvg">Download SVG</button>
+    <span class="hint">The download shows the current zoom.</span>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>3. Result: settings and dates</legend>
+  <div class="tablewrap"><table class="result" id="result"></table></div>
+  <div class="actions"><button type="button" id="cpMd">Copy as Markdown table</button></div>
+</fieldset>
+
+<button type="button" class="btab" id="bOpen">‹ Parameters</button>
+<aside class="blade" id="blade" aria-label="Parameters">
+<div class="bhead"><strong>Parameters</strong><span class="hint">every change redraws the timeline</span><button type="button" class="small" id="bClose">Hide ›</button></div>
+
+<fieldset>
+  <legend>Month and assumptions</legend>
+  <div class="row">
+    <div><label for="month">Update month</label><input type="month" id="month"></div>
+    <div><label for="scan">Device scans at</label><input type="time" id="scan" value="10:00"></div>
+    <div><label for="inst">Install takes (hours)</label><input type="number" id="inst" min="0.25" max="12" step="0.25" value="1"></div>
+    <div><label for="off">Device off after the scan (days)</label><input type="number" id="off" min="0" max="30" value="0"></div>
+  </div>
+  <p class="hint">The device scans at that time on the day its ring offers the update. "Install takes" is the time from install start to the pending restart.
+    "Device off" adds a row per ring for a device that is switched off right after the scan (0 = no extra row). Windows that pass while it's off are missed.</p>
+  <p class="hint" id="ptInfo"></p>
+</fieldset>
+
+<fieldset id="winBox">
+  <legend>Maintenance windows</legend>
+  <p class="hint">Intune admin center → Devices → Manage devices → <strong>Maintenance windows</strong> → Create policy. Times are device local time.
+    Settings marked <span class="csp">CSP only</span> are not in the Intune page – they exist only in the Policy CSP.</p>
+  <div id="wins"></div>
+  <div class="actions"><button type="button" id="addWin">Add window</button></div>
+</fieldset>
+
+<fieldset>
+  <legend>Rings</legend>
+  <div class="tablewrap">
+  <table class="rings">
+    <thead><tr><th>Ring name</th><th>Quality deferral (days)</th><th>Quality deadline (days)</th><th>Grace period (days)</th>
+      <th>Feature deferral (days)</th><th>Feature deadline (days)</th><th>Use deadline settings</th><th>Auto reboot before deadline</th><th>Maintenance window</th><th></th></tr></thead>
+    <tbody id="rings"></tbody>
+  </table>
+  </div>
+  <div class="actions"><button type="button" id="addRing">Add ring</button></div>
+</fieldset>
+</aside>
+
+</div>
+<script>
+(function () {
+  var MODE = window.PLANNER_MODE === 'rings' ? 'rings' : 'mw', KEY = MODE === 'rings' ? 'mddmi.urp2' : 'mddmi.mwp';
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  var DAY = 86400000, HOUR = 3600000, WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var WDL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var ORD = ['', 'First', 'Second', 'Third', 'Fourth', 'Last'];
+  var ACT = { 1: 'Download, install and restart', 2: 'Install and restart', 3: 'Restart only' };
+  var ACTS = { 1: 'DL + install + restart', 2: 'Install + restart', 3: 'Restart only' };
+
+  function win(id, name, o) {
+    var w = { id: id, name: name, action: 1, repeat: 'weekly', start: '', time: '08:00', dur: 4, days: [6], mtype: 'day', mday: 15, word: 3, wwd: 6, intv: 1 };
+    for (var k in o) w[k] = o[k];
+    return w;
+  }
+  function ring(name, qd, dl, gr, w, ar, ud, fd, fdl) { return { name: name, qd: qd, dl: dl, gr: gr, ar: ar !== false, win: w || '', ud: ud !== false, fd: fd || 0, fdl: fdl === undefined ? 2 : fdl }; }
+
+  var SCN_IW = [
+    { id: 'course', title: 'Course rings', sub: 'Test, Pilot and Broad from Lab 3.3',
+      story: 'The rings from the course. Each ring gets the update after its deferral, installs right away and restarts at the effective deadline at the latest. Before that, with "Auto reboot before deadline" = Yes, Windows tries to restart outside active hours (hatched).',
+      inst: 1, off: 0, scan: '10:00', wins: [],
+      rings: [ring('Test Ring', 0, 1, 0, '', true, true, 0, 2), ring('Pilot Ring', 3, 2, 2, '', true, true, 30, 2), ring('Broad Ring', 10, 1, 0, '', true, true, 60, 2)] },
+    { id: 'vacation', title: 'Device off for a week', sub: 'The grace period protects the user',
+      story: 'A Pilot device is switched off right after it found the update, for example during a vacation. When it comes back the deadline has long expired, but the grace period still gives the user 2 days after the install before Windows forces the restart.',
+      inst: 1, off: 7, scan: '10:00', wins: [],
+      rings: [ring('Pilot Ring', 3, 2, 2, '', true, true, 30, 2)] },
+    { id: 'autoreboot', title: 'Auto reboot before deadline', sub: 'Yes vs No',
+      story: 'Same deadline and grace, different "Auto reboot before deadline". Yes: from the pending restart Windows tries to restart outside active hours (hatched) until the forced restart. No: it waits for the user or for the forced restart. The red diamond is the latest restart in both cases.',
+      inst: 1, off: 0, scan: '10:00', wins: [],
+      rings: [ring('Auto reboot Yes', 0, 3, 2, '', true), ring('Auto reboot No', 0, 3, 2, '', false)] },
+    { id: 'seven', title: 'The 7-day rule', sub: 'Deferral + deadline + grace',
+      story: 'Microsoft\'s guidance for quality updates: deferral + deadline + grace no more than 7 days. The first ring stays inside. The second adds up to 14 days and gets a warning: the update arrives a week later and the forced restart comes two weeks after Patch Tuesday.',
+      inst: 1, off: 0, scan: '10:00', wins: [],
+      rings: [ring('Fast: 0 + 2 + 2', 0, 2, 2, ''), ring('Slow: 7 + 5 + 2', 7, 5, 2, '')] },
+    { id: 'nodl', title: 'No deadline', sub: 'Nothing forces the restart',
+      story: '"Use deadline settings" = No: the device installs when the update is offered and restarts when the user does it or Windows finds a moment outside active hours. Nothing forces it. The grey diamond is only the earliest possible restart. Compare with the ring with a deadline.',
+      inst: 1, off: 0, scan: '10:00', wins: [],
+      rings: [ring('No deadline', 0, 2, 2, '', true, false), ring('Deadline 2 + grace 2', 0, 2, 2, '')] }
+  ];
+  var SCN_MW = [
+    { id: 'course', title: 'Course rings, nightly window', sub: 'Every ring restarts at night',
+      story: 'The course rings with one nightly window (01:00, 4 hours). Every ring installs and restarts in the first night after the update is offered – before its deadline expires.',
+      inst: 1, off: 0, scan: '10:00',
+      wins: [win('w1', 'Nightly 01:00', { repeat: 'daily', time: '01:00', dur: 4 })],
+      rings: [ring('Test Ring', 0, 1, 0, 'w1'), ring('Pilot Ring', 3, 2, 2, 'w1'), ring('Broad Ring', 10, 1, 0, 'w1')] },
+    { id: 'learn', title: 'Learn example: deadline 3 vs 7 days', sub: 'Saturday window, deadline decides',
+      story: 'Microsoft\'s example: a Saturday window. With a 3-day deadline the deadline expires on Friday, so the device installs and restarts on Friday outside the window. With a 7-day deadline the Saturday window comes first and is used.',
+      inst: 1, off: 0, scan: '10:00',
+      wins: [win('w1', 'Saturday 08:00', {})],
+      rings: [ring('Deadline 3 days', 0, 3, 0, 'w1'), ring('Deadline 7 days', 0, 7, 0, 'w1')] },
+    { id: 'deferral', title: 'Deferral stacks with the window', sub: '7-day deferral misses the first Saturday',
+      story: 'The window only counts once the ring offers the update. Without deferral the Saturday after Patch Tuesday is used; with a 7-day deferral the update arrives the next Tuesday and waits for the second Saturday.',
+      inst: 1, off: 0, scan: '10:00',
+      wins: [win('w1', 'Saturday 08:00', {})],
+      rings: [ring('No deferral', 0, 7, 2, 'w1'), ring('Deferral 7 days', 7, 7, 2, 'w1')] },
+    { id: 'action', title: 'Update action: full vs restart only', sub: 'Install in the window or right away',
+      story: 'Same ring, same nightly window, different update action. "Download, install and restart" starts the install in the window. "Restart only" installs as soon as the update is offered and only waits with the restart. Look at the restart day chart.',
+      inst: 1.5, off: 0, scan: '10:00',
+      wins: [win('w1', 'Nightly, full', { repeat: 'daily', time: '01:00', dur: 3, action: 1 }), win('w2', 'Nightly, restart only', { repeat: 'daily', time: '01:00', dur: 3, action: 3 })],
+      rings: [ring('Download, install and restart', 0, 3, 1, 'w1'), ring('Restart only', 0, 3, 1, 'w2')] },
+    { id: 'last30', title: 'The last 30 minutes', sub: 'A long install misses the restart slot',
+      story: 'The window runs 01:00–03:00 and Windows starts no restart after 02:30. An install of 1 h 45 min ends at 02:45, so the restart waits for the next night. The second ring has no window and restarts at its deadline.',
+      inst: 1.75, off: 0, scan: '10:00',
+      wins: [win('w1', 'Nightly 01:00, 2 h', { repeat: 'daily', time: '01:00', dur: 2 })],
+      rings: [ring('Nightly window', 0, 5, 0, 'w1'), ring('No window', 0, 5, 0, '')] },
+    { id: 'off', title: 'Device off on Saturday', sub: 'Missed window, deadline takes over',
+      story: 'A device that is switched off from Tuesday to Sunday misses the Saturday window. The next Saturday is after the deadline, so the device installs at the deadline and restarts at the end of the grace period, outside any window.',
+      inst: 1, off: 5, scan: '10:00',
+      wins: [win('w1', 'Saturday 08:00', {})],
+      rings: [ring('Pilot Ring', 0, 7, 2, 'w1')] },
+    { id: 'nodeadline', title: 'Window only, no deadline', sub: 'Microsoft\'s recommendation and its price',
+      story: 'Microsoft recommends maintenance windows or deadlines, not both, and windows mainly for userless and critical devices (kiosks, shop floor). Without a deadline nothing forces the update: a device that is off on Saturday simply waits for the next Saturday. With a deadline it gets the update on time, but outside the window. Compare the "device off" rows.',
+      inst: 1, off: 5, scan: '10:00',
+      wins: [win('w1', 'Saturday 08:00', {})],
+      rings: [ring('Window only', 0, 7, 2, 'w1', true, false), ring('Window + 7-day deadline', 0, 7, 2, 'w1')] },
+    { id: 'monthly', title: 'Monthly window', sub: 'Third Saturday, long vs short deadline',
+      story: 'A monthly window on the third Saturday, 08:00 for 6 hours. It comes 4 or 11 days after Patch Tuesday, depending on the month. A 14-day deadline leaves room for it; a 3-day deadline always forces the restart outside. Change the month to see both cases.',
+      inst: 1, off: 0, scan: '10:00',
+      wins: [win('w1', 'Third Saturday', { repeat: 'monthly', mtype: 'week', word: 3, wwd: 6, time: '08:00', dur: 6 })],
+      rings: [ring('Deadline 14 days', 0, 14, 0, 'w1'), ring('Deadline 3 days', 0, 3, 0, 'w1')] }
+  ];
+
+  var SCN = MODE === 'rings' ? SCN_IW : SCN_MW;
+  var state = null;
+  try { state = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { state = null; }
+  function loadScenario(id) {
+    var s = SCN.filter(function (x) { return x.id === id; })[0] || SCN[0];
+    var keepMonth = state && state.month;
+    state = { scn: s.id, wins: clone(s.wins), rings: clone(s.rings), inst: s.inst, off: s.off, scan: s.scan, month: keepMonth || '' };
+  }
+  if (!state || !state.rings || !state.wins) loadScenario(SCN[0].id);
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* no storage */ } }
+
+  var now = new Date();
+  function pad(n) { return ('0' + n).slice(-2); }
+  function fmt(d) { return WD[d.getDay()] + ' ' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function fmtShort(d) { return WD[d.getDay()] + ' ' + MON[d.getMonth()] + ' ' + d.getDate() + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function hm(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function isoDate(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function addDays(d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
+  function addHours(d, h) { return new Date(d.getTime() + h * HOUR); }
+  function midnight(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function maxD(a, b) { return a > b ? a : b; }
+  function intIn(v, lo, hi) { return /^\d+$/.test(String(v)) && +v >= lo && +v <= hi; }
+
+  function patchTuesday() {
+    var m = (state.month || '').split('-'), y = +m[0], mo = +m[1] - 1;
+    if (!y || isNaN(mo)) { y = now.getFullYear(); mo = now.getMonth(); }
+    var d = new Date(y, mo, 1), first = (2 - d.getDay() + 7) % 7;
+    return new Date(y, mo, 1 + first + 7);
+  }
+  function startDate(w) {
+    var p = (w.start || '').split('-');
+    if (p.length === 3 && +p[0]) return new Date(+p[0], +p[1] - 1, +p[2]);
+    return patchTuesday();
+  }
+
+  // ---------- window occurrences ----------
+  function occurrences(w, from, to) {
+    var res = [], t = (w.time || '00:00').split(':'), dur = (+w.dur || 0) * HOUR, sd = startDate(w), n = Math.max(1, +w.intv || 1);
+    function at(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate(), +t[0] || 0, +t[1] || 0); }
+    function push(d) { var s = at(d); res.push({ s: s, e: new Date(s.getTime() + dur) }); }
+    function mod(a, b) { return ((a % b) + b) % b; }
+    if (w.repeat === 'none') { push(sd); return res; }
+    for (var d = midnight(addDays(from, -1)); d <= to; d = addDays(d, 1)) {
+      var ok = false;
+      if (w.repeat === 'daily') ok = mod(Math.round((d - sd) / DAY), n) === 0;
+      else if (w.repeat === 'weekly') {
+        var wk = Math.round((midnight(addDays(d, -d.getDay())) - midnight(addDays(sd, -sd.getDay()))) / (7 * DAY));
+        ok = (w.days || []).indexOf(d.getDay()) >= 0 && mod(wk, n) === 0;
+      } else if (w.repeat === 'monthly') {
+        var mi = (d.getFullYear() - sd.getFullYear()) * 12 + d.getMonth() - sd.getMonth(), dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        if (mod(mi, Math.min(3, n)) === 0) {
+          if (w.mtype === 'day') ok = d.getDate() === +w.mday;
+          else if (w.mtype === 'last') ok = d.getDate() === dim;
+          else ok = d.getDay() === +w.wwd && (+w.word === 5 ? d.getDate() + 7 > dim : Math.ceil(d.getDate() / 7) === +w.word);
+        }
+      }
+      if (ok) push(d);
+    }
+    return res;
+  }
+  function winById(id) { return state.wins.filter(function (w) { return w.id === id; })[0] || null; }
+
+  // ---------- simulation ----------
+  function sim(r, offDays) {
+    var pt = patchTuesday(), t = (state.scan || '10:00').split(':'), inst = Math.max(0.25, parseFloat(state.inst) || 1);
+    var scan = addDays(pt, +r.qd); scan.setHours(+t[0] || 0, +t[1] || 0, 0, 0);
+    var avail = offDays ? addDays(scan, offDays) : scan;
+    var hasDl = r.ud !== false, dlEnd = hasDl ? addDays(scan, +r.dl) : addDays(pt, 3650), w = winById(r.win);
+    var c = { pt: pt, scan: scan, avail: avail, dlEnd: dlEnd, w: w, occ: [], off: offDays, hasDl: hasDl };
+    if (w) c.occ = occurrences(w, pt, addDays(pt, 75));
+    // install start
+    var installStart = avail, installHow = 'offered';
+    if (w && +w.action !== 3) {
+      var o = c.occ.filter(function (x) { return x.e > avail && maxD(x.s, avail) < dlEnd; })[0];
+      if (o) { installStart = maxD(o.s, avail); installHow = 'window'; }
+      else if (hasDl) { installStart = maxD(dlEnd, avail); installHow = 'deadline'; }
+    }
+    c.install = installStart; c.installHow = installHow;
+    c.pending = addHours(installStart, inst);
+    c.grEnd = hasDl ? addDays(c.pending, +r.gr) : c.pending;
+    c.eff = maxD(dlEnd, c.grEnd); c.byGrace = +r.gr > 0 && c.grEnd > dlEnd;
+    c.restart = c.eff; c.how = 'forced';
+    if (!hasDl) { c.restart = c.pending; c.how = w ? 'blocked' : 'auto'; c.eff = c.pending; }
+    if (w) {
+      for (var i = 0; i < c.occ.length; i++) {
+        var x = c.occ[i], last = new Date(x.e.getTime() - 30 * 60000), tt = maxD(c.pending, x.s);
+        if (hasDl && tt > c.eff) break;
+        if (tt <= last && x.e > c.pending) { c.restart = tt; c.how = 'window'; c.restartOcc = x; break; }
+      }
+    }
+    return c;
+  }
+
+  // ---------- scenario buttons ----------
+  function renderScn() {
+    $('scns').innerHTML = SCN.map(function (s) {
+      return '<button type="button" class="scn' + (state.scn === s.id ? ' on' : '') + '" data-scn="' + s.id + '"><strong>' + esc(s.title) + '</strong><span>' + esc(s.sub) + '</span></button>';
+    }).join('');
+    var s = SCN.filter(function (x) { return x.id === state.scn; })[0];
+    $('story').style.display = s ? '' : 'none';
+    $('story').textContent = s ? s.story : '';
+  }
+
+  // ---------- windows UI ----------
+  function renderWins() {
+    $('wins').innerHTML = state.wins.map(function (w, i) {
+      function opt(v, l, cur) { return '<option value="' + v + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + esc(l) + '</option>'; }
+      var h = '<div class="item"><h3><span>Window ' + (i + 1) + '</span><button type="button" class="small" data-wdel="' + i + '">Remove</button></h3><div class="row">' +
+        '<div><label>Name</label><input type="text" data-w="' + i + '" data-k="name" value="' + esc(w.name) + '"></div>' +
+        '<div><label>Update action</label><select data-w="' + i + '" data-k="action">' + opt(1, ACT[1], w.action) + opt(2, ACT[2], w.action) + opt(3, ACT[3], w.action) + '</select></div>' +
+        '<div><label>Repeat schedule</label><select data-w="' + i + '" data-k="repeat">' + opt('none', 'None (one-time)', w.repeat) + opt('daily', 'Daily', w.repeat) + opt('weekly', 'Weekly', w.repeat) + opt('monthly', 'Monthly', w.repeat) + '</select></div>' +
+        '<div><label>Start date</label><input type="date" data-w="' + i + '" data-k="start" value="' + esc(w.start) + '"></div>' +
+        '<div><label>Start time</label><input type="time" data-w="' + i + '" data-k="time" value="' + esc(w.time) + '"></div>' +
+        '<div><label>Duration (hours)</label><input type="number" min="2" max="24" data-w="' + i + '" data-k="dur" value="' + esc(w.dur) + '"></div>';
+      if (w.repeat === 'monthly') {
+        h += '<div><label>Monthly by</label><select data-w="' + i + '" data-k="mtype">' + opt('day', 'Day of month', w.mtype) + opt('week', 'Week of month', w.mtype) + opt('last', 'Last day of month (CSP only)', w.mtype) + '</select></div>';
+        if (w.mtype === 'day') h += '<div><label>Day (1–28)</label><input type="number" min="1" max="28" data-w="' + i + '" data-k="mday" value="' + esc(w.mday) + '"></div>';
+        if (w.mtype === 'week') {
+          h += '<div><label>Week</label><select data-w="' + i + '" data-k="word">' + [1, 2, 3, 4, 5].map(function (n) { return opt(n, ORD[n], w.word); }).join('') + '</select></div>';
+          h += '<div><label>Day</label><select data-w="' + i + '" data-k="wwd">' + [1, 2, 3, 4, 5, 6, 0].map(function (n) { return opt(n, WDL[n], w.wwd); }).join('') + '</select></div>';
+        }
+      }
+      if (w.repeat !== 'none') {
+        var mx = { daily: 90, weekly: 12, monthly: 3 }[w.repeat], unit = { daily: 'days', weekly: 'weeks', monthly: 'months' }[w.repeat];
+        h += '<div><label>Every n ' + unit + ' <span class="csp">CSP only, 1–' + mx + '</span></label><input type="number" min="1" max="' + mx + '" data-w="' + i + '" data-k="intv" value="' + esc(w.intv) + '"></div>';
+      }
+      h += '</div>';
+      if (w.repeat === 'weekly') {
+        h += '<label>Days</label><div class="inline">' + [1, 2, 3, 4, 5, 6, 0].map(function (n) {
+          return '<label><input type="checkbox" data-w="' + i + '" data-day="' + n + '"' + ((w.days || []).indexOf(n) >= 0 ? ' checked' : '') + '>' + WDL[n] + '</label>';
+        }).join('') + '</div>';
+      }
+      return h + '</div>';
+    }).join('') || '<p class="hint">No window. Rings behave as without maintenance windows.</p>';
+  }
+
+  function renderRings() {
+    $('rings').innerHTML = state.rings.map(function (r, i) {
+      function num(k, l, max) {
+        return '<td data-l="' + l + '"><input type="number" min="0" max="' + max + '" data-i="' + i + '" data-k="' + k + '" value="' + esc(r[k]) + '" aria-label="' + esc(r.name + ' ' + l) + '"></td>';
+      }
+      var wsel = '<option value="">None</option>' + state.wins.map(function (w) { return '<option value="' + esc(w.id) + '"' + (r.win === w.id ? ' selected' : '') + '>' + esc(w.name) + '</option>'; }).join('');
+      return '<tr><td class="name" data-l="Ring name"><input type="text" data-i="' + i + '" data-k="name" value="' + esc(r.name) + '" aria-label="Ring name"></td>' +
+        num('qd', 'Quality deferral', 30) + num('dl', 'Quality deadline', 30) + num('gr', 'Grace period', 7) + num('fd', 'Feature deferral', 365) + num('fdl', 'Feature deadline', 30) +
+        '<td data-l="Use deadline settings"><select data-i="' + i + '" data-k="ud"><option value="1"' + (r.ud !== false ? ' selected' : '') + '>Yes</option><option value="0"' + (r.ud !== false ? '' : ' selected') + '>No</option></select></td>' +
+        '<td data-l="Auto reboot before deadline"><select data-i="' + i + '" data-k="ar"><option value="1"' + (r.ar ? ' selected' : '') + '>Yes</option><option value="0"' + (r.ar ? '' : ' selected') + '>No</option></select></td>' +
+        (MODE === 'mw' ? '<td data-l="Maintenance window"><select data-i="' + i + '" data-k="win">' + wsel + '</select></td>' : '') +
+        '<td data-l=""><button type="button" class="small" data-del="' + i + '">Remove</button></td></tr>';
+    }).join('');
+  }
+
+  function validate() {
+    var errs = [], warns = [];
+    if (!state.rings.length) errs.push('Add at least one ring.');
+    if (!(parseFloat(state.inst) > 0)) errs.push('Install time must be more than 0 hours.');
+    state.wins.forEach(function (w, i) {
+      var n = (w.name || 'Window ' + (i + 1)) + ': ';
+      if (!w.time) errs.push(n + 'start time is required.');
+      if (!intIn(w.dur, 2, 24)) errs.push(n + 'duration must be 2–24 hours.');
+      if (w.repeat === 'weekly' && !(w.days || []).length) errs.push(n + 'pick at least one day.');
+      if (w.repeat === 'monthly' && w.mtype === 'day' && !intIn(w.mday, 1, 28)) errs.push(n + 'day of month must be 1–28.');
+      var mx = { daily: 90, weekly: 12, monthly: 3 }[w.repeat];
+      if (mx && !intIn(w.intv, 1, mx)) errs.push(n + 'interval must be 1–' + mx + '.');
+      if (w.repeat === 'none' && !w.start) errs.push(n + 'a one-time window needs a start date.');
+      if (w.repeat === 'none' && w.start && (startDate(w) - midnight(now)) / DAY > 90) warns.push(n + 'a one-time window can be set up to 90 days ahead only.');
+      if ((mx && +w.intv > 1) || (w.repeat === 'monthly' && w.mtype === 'last')) warns.push(n + 'interval and "last day of month" exist only in the Policy CSP (custom profile), not in the Intune maintenance windows page. VERIFY before you use them with Intune.');
+    });
+    state.rings.forEach(function (r, i) {
+      var n = (r.name || 'Ring ' + (i + 1)) + ': ';
+      if (!String(r.name).trim()) errs.push('Ring ' + (i + 1) + ': name is empty.');
+      if (!intIn(r.qd, 0, 30)) errs.push(n + 'quality deferral must be 0–30 days.');
+      if (!intIn(r.dl, 0, 30)) errs.push(n + 'quality deadline must be 0–30 days.');
+      if (!intIn(r.gr, 0, 7)) errs.push(n + 'grace period must be 0–7 days.');
+      if (!intIn(r.fd === undefined ? 0 : r.fd, 0, 365)) errs.push(n + 'feature deferral must be 0–365 days.');
+      if (!intIn(r.fdl === undefined ? 2 : r.fdl, 0, 30)) errs.push(n + 'feature deadline must be 0–30 days.');
+      if (r.ud !== false && (+r.dl === 0 || +r.fdl === 0)) warns.push(n + 'deadline 0 exists in the Windows Update CSP, but the update ring doesn\'t offer it. VERIFY: settings catalog.');
+      if (r.ud !== false && (+r.dl === 1 || +r.fdl === 1)) warns.push(n + 'deadline 1: the portal saved it in class, the Intune documentation lists 2–30.');
+      if (MODE === 'rings' && r.ud !== false && intIn(r.qd, 0, 30) && intIn(r.dl, 0, 30) && intIn(r.gr, 0, 7) && (+r.qd + +r.dl + +r.gr) > 7)
+        warns.push(n + 'deferral + deadline + grace = ' + (+r.qd + +r.dl + +r.gr) + ' days – more than the 7 days Microsoft recommends for quality updates.');
+    });
+    if (!errs.length) state.rings.forEach(function (r) {
+      if (!winById(r.win)) return;
+      var c = sim(r, 0);
+      if (c.how === 'blocked') warns.push(r.name + ': no usable window ahead and no deadline – the update waits.');
+      if (c.how === 'forced') warns.push(r.name + ': the restart is forced outside the window on ' + fmtShort(c.restart) + ' – the ' + (c.byGrace ? 'grace period' : 'deadline') + ' ends before the next usable window.');
+    });
+    if (!errs.length) state.rings.forEach(function (r) {
+      if (r.ud === false && !winById(r.win)) warns.push(r.name + ': no deadline and no window – nothing forces the update. The page shows the earliest restart; Windows picks a time outside active hours.');
+    });
+    if (state.rings.some(function (r) { return r.ud !== false && winById(r.win); }))
+      warns.push('Rings with a window and a deadline: Microsoft recommends one or the other. Both together work – an expired deadline wins – but make it harder to predict the restart.');
+    return { errs: errs, warns: warns };
+  }
+
+  // ---------- SVG ----------
+  function rowsAll() {
+    var off = Math.max(0, parseInt(state.off, 10) || 0), rows = [];
+    state.rings.forEach(function (r) {
+      rows.push({ r: r, c: sim(r, 0), label: r.name });
+      if (off) rows.push({ r: r, c: sim(r, off), label: r.name + ' – device off ' + off + ' d', alt: true });
+    });
+    return rows;
+  }
+  function diamond(x, y, col) { return '<path d="M ' + x.toFixed(1) + ' ' + (y - 8) + ' l 7 7 l -7 7 l -7 -7 z" fill="' + col + '"/>'; }
+  var C = { win: '#e9dcfb', last: '#c9a8f5', winEdge: '#8250df', blue: '#0078d4', grace: '#d4a72c', inst: '#2da44e', forced: '#cf222e', ok: '#1a7f37', txt: '#1f2328', mut: '#57606a', faint: '#8c959f', grid: '#e5e7eb', wk: '#f3f4f6' };
+
+  var view = null, geo = null, showDet = false;
+  var HOWCOL = { window: '#1a7f37', forced: '#cf222e', auto: '#8c959f', blocked: '#8c959f' };
+  var HOWLBL = { window: ' restart', forced: ' forced restart', auto: ' earliest restart (no deadline)', blocked: ' no window ahead' };
+  function buildSvg() {
+    var rows = rowsAll(), pt = patchTuesday();
+    var maxT = 8 * DAY;
+    rows.forEach(function (x) { maxT = Math.max(maxT, x.c.restart - pt + DAY / 2, x.c.hasDl ? x.c.eff - pt + DAY / 2 : 0); });
+    var days = Math.ceil(maxT / DAY) + 1;
+    var W = 1100, L = 210, R = 24, T = 64, RH = 48, endMain = T + rows.length * RH, PW = W - L - R;
+    var t0 = midnight(pt), fs = t0.getTime(), fe = addDays(t0, days).getTime();
+    if (view && (view.e - view.s >= fe - fs - 1000)) view = null;
+    if (view) {
+      var sp = view.e - view.s;
+      if (view.s < fs) { view.s = fs; view.e = fs + sp; }
+      if (view.e > fe) { view.e = fe; view.s = fe - sp; }
+    }
+    var vs = view ? view.s : fs, ve = view ? view.e : fe, span = ve - vs;
+    geo = { W: W, L: L, R: R, PW: PW, T: T, endMain: endMain, fs: fs, fe: fe, vs: vs, ve: ve };
+    function X(d) { return L + (+d - vs) / span * PW; }
+    function clip(x) { return Math.max(L - 2, Math.min(W - R + 2, x)); }
+    var pxDay = DAY / span * PW, pxHour = pxDay / 24;
+    var s = [], p = [];
+    s.push('<defs><pattern id="auto" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eef6ec"/><line x1="0" y1="0" x2="0" y2="6" stroke="#4ac26b" stroke-width="2"/></pattern>' +
+      '<clipPath id="plot"><rect x="' + L + '" y="' + (T - 30) + '" width="' + PW + '" height="' + (endMain - T + 30) + '"/></clipPath>' +
+      '<clipPath id="axis"><rect x="' + (L - 30) + '" y="' + endMain + '" width="' + (PW + 54) + '" height="40"/></clipPath></defs>');
+    s.push('<text x="16" y="24" font-size="16" font-weight="600" fill="' + C.txt + '">' + (MODE === 'rings' ? 'Windows quality update' : 'Quality update with maintenance windows') + ' – ' + esc(pt.toLocaleString('en-US', { month: 'long', year: 'numeric' })) + '</text>');
+    s.push('<text x="16" y="42" fill="' + C.mut + '">Patch Tuesday ' + esc(fmt(pt).slice(0, 14)) + ' · device scans at ' + esc(state.scan || '10:00') + ' · install ' + esc(state.inst) + ' h' +
+      (view ? ' · zoom ' + fmtShort(new Date(vs)) + ' – ' + fmtShort(new Date(ve)) : '') + '</text>');
+    // grid: days, weekends, hours when zoomed in
+    var ax = [], hourMode = pxHour >= 14;
+    var dFirst = midnight(new Date(vs - DAY));
+    for (var d = dFirst; d.getTime() < ve + DAY; d = addDays(d, 1)) {
+      var x = X(d), xn = X(addDays(d, 1)), wk = d.getDay() === 0 || d.getDay() === 6;
+      if (wk) p.push('<rect x="' + x.toFixed(1) + '" y="' + T + '" width="' + (xn - x).toFixed(1) + '" height="' + (rows.length * RH) + '" fill="' + C.wk + '"/>');
+      p.push('<line x1="' + x.toFixed(1) + '" y1="' + T + '" x2="' + x.toFixed(1) + '" y2="' + endMain + '" stroke="' + (hourMode ? '#afb8c1' : C.grid) + '"/>');
+      if (!hourMode) {
+        var cx = (x + xn) / 2, k = Math.round((d - t0) / DAY);
+        if ((pxDay >= 26 || k % 2 === 0) && cx > L && cx < W - R) {
+          ax.push('<text x="' + cx.toFixed(1) + '" y="' + (endMain + 16) + '" text-anchor="middle" fill="' + C.mut + '">' + WD[d.getDay()] + '</text>');
+          ax.push('<text x="' + cx.toFixed(1) + '" y="' + (endMain + 30) + '" text-anchor="middle" fill="' + C.faint + '">' + MON[d.getMonth()] + ' ' + d.getDate() + '</text>');
+        }
+      } else {
+        var dl = Math.max(L, x);
+        if (xn > L + 40 && dl < W - R) ax.push('<text x="' + (dl + 3).toFixed(1) + '" y="' + (endMain + 30) + '" fill="' + C.txt + '" font-weight="600">' + WD[d.getDay()] + ' ' + MON[d.getMonth()] + ' ' + d.getDate() + '</text>');
+      }
+    }
+    if (hourMode) {
+      var step = [1, 2, 3, 6, 12].filter(function (h) { return h * pxHour >= 38; })[0] || 12;
+      for (var h = Math.floor(vs / HOUR) * HOUR; h <= ve; h += HOUR) {
+        var hd = new Date(h); if (hd.getMinutes() !== 0 || hd.getHours() % step !== 0) continue;
+        var hx = X(hd);
+        if (hd.getHours() !== 0) p.push('<line x1="' + hx.toFixed(1) + '" y1="' + T + '" x2="' + hx.toFixed(1) + '" y2="' + endMain + '" stroke="' + C.grid + '"/>');
+        if (hx >= L && hx <= W - R) ax.push('<text x="' + hx.toFixed(1) + '" y="' + (endMain + 16) + '" text-anchor="middle" fill="' + C.mut + '">' + pad(hd.getHours()) + ':00</text>');
+      }
+    }
+    p.push('<line x1="' + X(pt).toFixed(1) + '" y1="' + (T - 8) + '" x2="' + X(pt).toFixed(1) + '" y2="' + endMain + '" stroke="' + C.txt + '" stroke-width="1.5"/>');
+    p.push('<text x="' + (X(pt) + 4).toFixed(1) + '" y="' + (T - 10) + '" fill="' + C.txt + '" font-weight="600">Patch Tuesday</text>');
+    var seven = addDays(pt, 7);
+    p.push('<line x1="' + X(seven).toFixed(1) + '" y1="' + (T - 8) + '" x2="' + X(seven).toFixed(1) + '" y2="' + endMain + '" stroke="#9a6700" stroke-dasharray="4 3"/>');
+    p.push('<text x="' + (X(seven) + 4).toFixed(1) + '" y="' + (T - 10) + '" fill="#9a6700">7 days</text>');
+    rows.forEach(function (row, k) {
+      var y = T + k * RH, c = row.c, mid = y + RH / 2;
+      if (k % 2 === 1) s.push('<rect x="0" y="' + y + '" width="' + L + '" height="' + RH + '" fill="#f6f8fa"/>');
+      s.push('<text x="16" y="' + (mid - 2) + '" fill="' + (row.alt ? C.mut : C.txt) + '"' + (row.alt ? ' font-style="italic"' : ' font-weight="600"') + '>' + esc(row.label.length > 30 ? row.label.slice(0, 29) + '…' : row.label) + '</text>');
+      s.push('<text x="16" y="' + (mid + 13) + '" fill="' + (c.w ? C.winEdge : C.faint) + '" font-size="11">' + esc((function (t) { return t.length > 34 ? t.slice(0, 33) + '…' : t; })(c.w ? c.w.name + ' · ' + ACTS[c.w.action] : MODE === 'rings' ? (row.r.ud === false ? 'no deadline' : 'deadline ' + row.r.dl + ' d · grace ' + row.r.gr + ' d') : 'no window')) + '</text>');
+      c.occ.forEach(function (o) {
+        if (+o.e < vs || +o.s > ve) return;
+        var x1 = clip(X(o.s)), x2 = clip(X(o.e)), xl = clip(X(new Date(o.e.getTime() - 30 * 60000)));
+        p.push('<rect x="' + x1.toFixed(1) + '" y="' + (y + 3) + '" width="' + Math.max(1.5, x2 - x1).toFixed(1) + '" height="' + (RH - 6) + '" fill="' + C.win + '"/>');
+        if (x2 > xl) p.push('<rect x="' + xl.toFixed(1) + '" y="' + (y + 3) + '" width="' + Math.max(1, x2 - xl).toFixed(1) + '" height="' + (RH - 6) + '" fill="' + C.last + '"/>');
+        if (x2 - x1 > 80) p.push('<text x="' + (Math.max(x1, L) + 3).toFixed(1) + '" y="' + (y + RH - 6) + '" fill="' + C.winEdge + '" font-size="10">window ' + hm(o.s) + '–' + hm(o.e) + '</text>');
+        if (x2 - xl > 70) p.push('<text x="' + (xl + 3).toFixed(1) + '" y="' + (y + 12) + '" fill="' + C.winEdge + '" font-size="10">no new restart</text>');
+      });
+      if (!c.w && row.r.ar && c.eff > c.pending) p.push('<rect x="' + clip(X(c.pending)).toFixed(1) + '" y="' + (mid - 16) + '" width="' + Math.max(0, clip(X(c.eff)) - clip(X(c.pending))).toFixed(1) + '" height="32" fill="url(#auto)" opacity="0.7"/>');
+      if (c.scan > pt) p.push('<line x1="' + clip(X(pt)).toFixed(1) + '" y1="' + mid + '" x2="' + clip(X(c.scan)).toFixed(1) + '" y2="' + mid + '" stroke="' + C.faint + '" stroke-width="2" stroke-dasharray="2 3"/>');
+      if (c.hasDl) p.push('<rect x="' + clip(X(c.scan)).toFixed(1) + '" y="' + (mid - 10) + '" width="' + Math.max(2, clip(X(c.dlEnd)) - clip(X(c.scan))).toFixed(1) + '" height="8" rx="2" fill="' + C.blue + '"/>');
+      if (c.off) p.push('<rect x="' + clip(X(c.scan)).toFixed(1) + '" y="' + (mid + 2) + '" width="' + Math.max(1, clip(X(c.avail)) - clip(X(c.scan))).toFixed(1) + '" height="8" fill="#afb8c1"/>');
+      if (c.grEnd > c.pending) p.push('<rect x="' + clip(X(c.pending)).toFixed(1) + '" y="' + (mid + 2) + '" width="' + Math.max(0, clip(X(c.grEnd)) - clip(X(c.pending))).toFixed(1) + '" height="8" rx="2" fill="' + C.grace + '"/>');
+      var ix1 = clip(X(c.install)), ix2 = clip(X(c.pending));
+      p.push('<rect x="' + ix1.toFixed(1) + '" y="' + (mid + 2) + '" width="' + Math.max(2, ix2 - ix1).toFixed(1) + '" height="8" fill="' + C.inst + '"/>');
+      if (ix2 - ix1 > 110) p.push('<text x="' + ((ix1 + ix2) / 2).toFixed(1) + '" y="' + (mid + 20) + '" text-anchor="middle" fill="' + C.inst + '" font-size="10">install ' + hm(c.install) + '–' + hm(c.pending) + '</text>');
+      if (pxHour >= 4) p.push('<line x1="' + X(c.pending).toFixed(1) + '" y1="' + mid + '" x2="' + X(c.pending).toFixed(1) + '" y2="' + (mid + 12) + '" stroke="' + C.mut + '" stroke-width="2"/>');
+      p.push('<circle cx="' + X(c.scan).toFixed(1) + '" cy="' + (mid - 6) + '" r="4" fill="#ffffff" stroke="' + C.blue + '" stroke-width="2"/>');
+      var ex = X(c.restart), col = HOWCOL[c.how];
+      p.push('<g data-t="' + c.restart.getTime() + '">' + diamond(ex, mid, col) + '<rect x="' + (ex - 10).toFixed(1) + '" y="' + (mid - 10) + '" width="20" height="20" fill="transparent"/></g>');
+      var lbl = (pxHour >= 14 ? hm(c.restart) : fmtShort(c.restart)) + HOWLBL[c.how], right = ex + 12 + lbl.length * 6.5 > W - R;
+      p.push('<text x="' + (right ? ex - 12 : ex + 12).toFixed(1) + '" y="' + (mid + 4) + '" text-anchor="' + (right ? 'end' : 'start') + '" fill="' + col + '" font-weight="600" stroke="#ffffff" stroke-width="3" paint-order="stroke">' + esc(lbl) + '</text>');
+    });
+    s.push('<g clip-path="url(#plot)">' + p.join('') + '</g>');
+    s.push('<g clip-path="url(#axis)">' + ax.join('') + '</g>');
+    s.push('<rect x="' + L + '" y="' + T + '" width="' + PW + '" height="' + (endMain - T) + '" fill="none" stroke="#d0d7de"/>');
+
+    // ---------- restart day detail ----------
+    var ents = [];
+    rows.forEach(function (row) {
+      var rd = midnight(row.c.restart), id = midnight(row.c.install);
+      if (id < rd) ents.push({ row: row, day: id, inst: true });
+      ents.push({ row: row, day: rd });
+    });
+    if (!showDet) ents = [];
+    var DT = endMain + 72, DRH = 48, DL = L, span = 24, pxH = (W - DL - R) / span, DH = ents.length * DRH;
+    if (ents.length) {
+      s.push('<text x="16" y="' + (DT - 16) + '" font-size="14" font-weight="600" fill="' + C.txt + '">Install and restart day in detail</text>');
+      s.push('<text x="268" y="' + (DT - 16) + '" fill="' + C.mut + '">· 00:00–24:00, device local time</text>');
+    }
+    for (var hh = 0; ents.length && hh <= span; hh++) {
+      var hx = DL + hh * pxH;
+      s.push('<line x1="' + hx.toFixed(1) + '" y1="' + DT + '" x2="' + hx.toFixed(1) + '" y2="' + (DT + DH) + '" stroke="' + (hh % 6 === 0 ? '#d0d7de' : C.grid) + '"/>');
+      if (hh % 2 === 0) s.push('<text x="' + hx.toFixed(1) + '" y="' + (DT + DH + 16) + '" text-anchor="middle" fill="' + C.mut + '">' + pad(hh % 24) + ':00</text>');
+    }
+    var band = 0;
+    ents.forEach(function (en, k) {
+      var row = en.row, y = DT + k * DRH, c = row.c, mid = y + DRH / 2, day = en.day, dEnd = addDays(day, 1);
+      if (k > 0 && !(ents[k - 1].inst && !en.inst)) band++;
+      function HX(d) { return DL + (d - day) / HOUR * pxH; }
+      function hc(x) { return Math.max(DL, Math.min(W - R, x)); }
+      if (band % 2 === 1) s.push('<rect x="0" y="' + y + '" width="' + DL + '" height="' + DRH + '" fill="#f6f8fa"/>');
+      if (!en.inst && k > 0 && ents[k - 1].inst) s.push('<text x="16" y="' + (mid - 2) + '" fill="' + C.mut + '">↳ restart</text>');
+      else s.push('<text x="16" y="' + (mid - 2) + '" fill="' + (row.alt ? C.mut : C.txt) + '"' + (row.alt ? ' font-style="italic"' : ' font-weight="600"') + '>' + esc(row.label.length > 30 ? row.label.slice(0, 29) + '…' : row.label) + '</text>');
+      s.push('<text x="16" y="' + (mid + 12) + '" fill="' + C.faint + '" font-size="11">' + esc(WDL[day.getDay()] + ', ' + MON[day.getMonth()] + ' ' + day.getDate()) + '</text>');
+      var lastOcc = null;
+      c.occ.forEach(function (o) {
+        if (o.e <= day || o.s >= dEnd) return;
+        var x1 = hc(HX(o.s)), x2 = hc(HX(o.e)), lst = new Date(o.e.getTime() - 30 * 60000), xl = hc(HX(lst));
+        if (c.pending > lst && c.pending <= o.e) lastOcc = o;
+        s.push('<rect x="' + x1.toFixed(1) + '" y="' + (y + 3) + '" width="' + (x2 - x1).toFixed(1) + '" height="' + (DRH - 6) + '" fill="' + C.win + '"/>');
+        if (x2 > xl) s.push('<rect x="' + xl.toFixed(1) + '" y="' + (y + 3) + '" width="' + (x2 - xl).toFixed(1) + '" height="' + (DRH - 6) + '" fill="' + C.last + '"/>');
+        if (o.s >= day) s.push('<text x="' + (x1 + 3).toFixed(1) + '" y="' + (y + DRH - 6) + '" fill="' + C.winEdge + '" font-size="10">' + hm(o.s) + '</text>');
+        if (o.e <= dEnd) s.push('<text x="' + (x2 - 3).toFixed(1) + '" y="' + (y + DRH - 6) + '" text-anchor="end" fill="' + C.winEdge + '" font-size="10">' + hm(o.e) + '</text>');
+      });
+      if (c.pending > day && c.install < dEnd) {
+        var ix1 = hc(HX(c.install)), ix2 = hc(HX(c.pending));
+        s.push('<rect x="' + ix1.toFixed(1) + '" y="' + (mid - 1) + '" width="' + Math.max(2, ix2 - ix1).toFixed(1) + '" height="8" fill="' + C.inst + '"/>');
+      }
+      if (c.pending >= day && c.pending < dEnd) s.push('<line x1="' + HX(c.pending).toFixed(1) + '" y1="' + (mid - 3) + '" x2="' + HX(c.pending).toFixed(1) + '" y2="' + (mid + 9) + '" stroke="' + C.mut + '" stroke-width="2"/>');
+      var ax, lb, col;
+      if (en.inst) {
+        ax = HX(c.pending) + 8; col = C.mut;
+        lb = 'installed ' + hm(c.install) + '–' + hm(c.pending) + (lastOcc ? ' – in the last 30 min, no restart' : (c.w && +c.w.action === 3 ? ' – restart waits for the window' : ' – restart waits'));
+        var r1 = ax + lb.length * 6.2 > W - 4;
+        s.push('<text x="' + (r1 ? HX(c.install) - 8 : ax).toFixed(1) + '" y="' + (mid - 6) + '" text-anchor="' + (r1 ? 'end' : 'start') + '" fill="' + col + '" stroke="#ffffff" stroke-width="3" paint-order="stroke">' + esc(lb) + '</text>');
+        return;
+      }
+      var rx = HX(c.restart); col = HOWCOL[c.how];
+      s.push(diamond(rx, mid - 6, col));
+      lb = hm(c.restart) + (c.how === 'window' ? ' restart in window' : HOWLBL[c.how]);
+      var right = rx + 12 + lb.length * 6.5 > W - 4;
+      s.push('<text x="' + (right ? rx - 12 : rx + 12).toFixed(1) + '" y="' + (mid - 2) + '" text-anchor="' + (right ? 'end' : 'start') + '" fill="' + col + '" font-weight="600" stroke="#ffffff" stroke-width="3" paint-order="stroke">' + esc(lb) + '</text>');
+    });
+    // legend
+    var ly = ents.length ? DT + DH + 46 : endMain + 62, lx = 16;
+    function leg(mark, text) {
+      var w = 34 + text.length * 6.6;
+      if (lx + w > W - 8) { lx = 16; ly += 22; }
+      s.push('<g transform="translate(' + lx + ',' + ly + ')">' + mark + '<text x="22" y="4" fill="' + C.txt + '">' + esc(text) + '</text></g>'); lx += w;
+    }
+    leg('<line x1="0" y1="0" x2="16" y2="0" stroke="' + C.faint + '" stroke-width="2" stroke-dasharray="2 3"/>', 'Deferral');
+    leg('<circle cx="8" cy="0" r="4" fill="#fff" stroke="' + C.blue + '" stroke-width="2"/>', 'Scan finds update');
+    leg('<rect x="0" y="-5" width="16" height="8" rx="2" fill="' + C.blue + '"/>', 'Deadline (from scan)');
+    leg('<rect x="0" y="-4" width="16" height="8" fill="' + C.inst + '"/>', 'Install until restart pending');
+    leg('<rect x="0" y="-4" width="16" height="8" rx="2" fill="' + C.grace + '"/>', 'Grace (from pending restart)');
+    if (rows.some(function (x) { return x.c.w; })) {
+      leg('<rect x="0" y="-7" width="16" height="14" fill="' + C.win + '"/>', 'Maintenance window');
+      leg('<rect x="0" y="-7" width="16" height="14" fill="' + C.last + '"/>', 'Last 30 min: no new restart');
+    }
+    if (rows.some(function (x) { return x.c.w; })) leg('<path d="M 8 -7 l 7 7 l -7 7 l -7 -7 z" fill="' + C.ok + '"/>', 'Restart in window');
+    leg('<path d="M 8 -7 l 7 7 l -7 7 l -7 -7 z" fill="' + C.forced + '"/>', 'Forced restart (deadline/grace)');
+    if (state.rings.some(function (r) { return r.ud === false && !winById(r.win); })) leg('<path d="M 8 -7 l 7 7 l -7 7 l -7 -7 z" fill="#8c959f"/>', 'Earliest restart, not forced');
+    if (state.rings.some(function (r) { return r.ar && !winById(r.win); })) leg('<rect x="0" y="-6" width="16" height="12" fill="url(#auto)"/>', 'Auto restart outside active hours (no window)');
+    if (parseInt(state.off, 10) > 0) leg('<rect x="0" y="-4" width="16" height="8" fill="#afb8c1"/>', 'Device off');
+    s.push('<text x="16" y="' + (ly + 26) + '" fill="' + C.faint + '" font-size="11">Weekends shaded. Device local time. Assumes the scan at the set time on the offer day. Built with the MDDMI ' + (MODE === 'rings' ? 'update ring' : 'maintenance window') + ' planner.</text>');
+    var H = ly + 40;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="12">' +
+      '<rect width="' + W + '" height="' + H + '" fill="#ffffff"/>' + s.join('') + '</svg>';
+  }
+
+  // ---------- table ----------
+  function tableRows() {
+    var off = Math.max(0, parseInt(state.off, 10) || 0);
+    return state.rings.map(function (r) {
+      var c = sim(r, 0), o = off ? sim(r, off) : null, w = c.w;
+      function how(x) { return x.how === 'window' ? 'in window' : x.how === 'auto' ? 'not forced (no deadline)' : x.how === 'blocked' ? 'waits (no window ahead)' : 'forced (' + (x.byGrace ? 'grace' : 'deadline') + ')'; }
+      return {
+        Ring: r.name, 'Deferral / deadline / grace': r.ud === false ? r.qd + ' / no deadline' : r.qd + ' / ' + r.dl + ' / ' + r.gr,
+        'Feature deferral / deadline': (r.fd === undefined ? 0 : r.fd) + ' / ' + (r.ud === false ? '–' : (r.fdl === undefined ? 2 : r.fdl)),
+        'Maintenance window': w ? w.name : 'none', 'Update action': w ? ACT[w.action] : '',
+        'Offered': fmt(c.scan), 'Install starts': fmt(c.install) + (c.installHow === 'deadline' ? ' (deadline)' : ''),
+        'Restart': fmt(c.restart), 'How': how(c),
+        'Device off': o ? fmt(o.restart) + ', ' + how(o) : '',
+        'Restart by day 7': c.restart < addDays(c.pt, 8) ? 'Yes' : 'No',
+        '7-day check': r.ud === false ? '–' : (+r.qd + +r.dl + +r.gr <= 7 ? 'OK (' : 'Over (') + (+r.qd + +r.dl + +r.gr) + ')'
+      };
+    });
+  }
+  function renderTable() {
+    var rows = tableRows(), off = parseInt(state.off, 10) > 0;
+    var cols = Object.keys(rows[0] || {}).filter(function (k) { return (off || k !== 'Device off') && (MODE === 'mw' ? k !== '7-day check' : (k !== 'Maintenance window' && k !== 'Update action' && k !== 'Restart by day 7')); });
+    $('result').innerHTML = '<thead><tr>' + cols.map(function (k) { return '<th>' + esc(k === 'Device off' ? 'Restart, device off ' + state.off + ' d' : k) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr>' + cols.map(function (k) {
+        var v = r[k], cls = (k === 'How' && MODE === 'mw') ? (v === 'in window' ? ' class="pass"' : ' class="fail"') : k === '7-day check' && v !== '–' ? (String(v).indexOf('OK') === 0 ? ' class="pass"' : ' class="fail"') : '';
+        return '<td' + cls + '>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody>';
+    return { rows: rows, cols: cols };
+  }
+  function markdown() {
+    var t = renderTable();
+    var L = ['| ' + t.cols.join(' | ') + ' |', '|' + t.cols.map(function () { return '---'; }).join('|') + '|'];
+    t.rows.forEach(function (r) { L.push('| ' + t.cols.map(function (k) { return String(r[k]).replace(/\|/g, '/'); }).join(' | ') + ' |'); });
+    return L.join('\n');
+  }
+
+  function update() {
+    var v = validate();
+    $('errors').innerHTML = v.errs.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('');
+    $('warns').innerHTML = v.warns.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('');
+    $('ptInfo').textContent = 'Patch Tuesday: ' + fmt(patchTuesday()).slice(0, 14) + '. Day 0 of the timeline.';
+    var ok = !v.errs.length;
+    $('chart').innerHTML = ok ? buildSvg() : '';
+    if (typeof syncBar === 'function') syncBar();
+    if (ok) renderTable(); else $('result').innerHTML = '';
+    ['dlPng', 'dlSvg', 'cpMd'].forEach(function (id) { $(id).disabled = !ok; });
+    save();
+  }
+  function fillGlobals() {
+    var m = state.month || (now.getFullYear() + '-' + pad(now.getMonth() + 1));
+    state.month = m; $('month').value = m;
+    $('scan').value = state.scan || '10:00'; $('inst').value = state.inst; $('off').value = state.off;
+    state.wins.forEach(function (w) { if (!w.start) w.start = isoDate(patchTuesday()); });
+  }
+  function renderAll() { fillGlobals(); renderScn(); renderWins(); renderRings(); update(); }
+  function custom() { if (state.scn) { state.scn = ''; renderScn(); } }
+
+  $('scns').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-scn]'); if (!b) return;
+    loadScenario(b.dataset.scn); view = null; renderAll();
+  });
+  $('wins').addEventListener('input', onWin); $('wins').addEventListener('change', onWin);
+  function onWin(e) {
+    var t = e.target, i = t.dataset.w; if (i === undefined) return;
+    var w = state.wins[+i];
+    if (t.dataset.day !== undefined) {
+      var dn = +t.dataset.day, ix = w.days.indexOf(dn);
+      if (t.checked && ix < 0) w.days.push(dn); if (!t.checked && ix >= 0) w.days.splice(ix, 1);
+    } else if (t.dataset.k) {
+      var k = t.dataset.k; w[k] = (k === 'name' || k === 'repeat' || k === 'mtype' || k === 'start' || k === 'time') ? t.value : (t.value === '' ? '' : +t.value);
+      if (k === 'repeat' || k === 'mtype') { if (k === 'repeat') w.intv = 1; renderWins(); }
+      if (k === 'name') renderRings();
+    }
+    custom(); update();
+  }
+  $('wins').addEventListener('click', function (e) {
+    if (e.target.dataset.wdel === undefined) return;
+    var w = state.wins.splice(+e.target.dataset.wdel, 1)[0];
+    state.rings.forEach(function (r) { if (r.win === w.id) r.win = ''; });
+    custom(); renderWins(); renderRings(); update();
+  });
+  $('addWin').addEventListener('click', function () {
+    var id = 'w' + Date.now().toString(36);
+    state.wins.push(win(id, 'Window ' + (state.wins.length + 1), { start: isoDate(patchTuesday()) }));
+    custom(); renderWins(); renderRings(); update();
+  });
+  $('rings').addEventListener('input', onRing); $('rings').addEventListener('change', onRing);
+  function onRing(e) {
+    var t = e.target, i = t.dataset.i, k = t.dataset.k; if (i === undefined || !k) return;
+    state.rings[+i][k] = (k === 'ar' || k === 'ud') ? t.value === '1' : t.value;
+    custom(); update();
+  }
+  $('rings').addEventListener('click', function (e) {
+    if (e.target.dataset.del === undefined) return;
+    state.rings.splice(+e.target.dataset.del, 1); custom(); renderRings(); update();
+  });
+  $('addRing').addEventListener('click', function () {
+    state.rings.push(ring('Ring ' + (state.rings.length + 1), 0, MODE === 'rings' ? 1 : 3, MODE === 'rings' ? 2 : 1, state.wins[0] ? state.wins[0].id : '')); custom(); renderRings(); update();
+  });
+  $('month').addEventListener('change', function () { state.month = $('month').value; view = null; update(); });
+  ['scan', 'inst', 'off'].forEach(function (id) {
+    function h() { state[id] = $(id).value; custom(); update(); }
+    $(id).addEventListener('input', h); $(id).addEventListener('change', h);
+  });
+
+  function fileBase() { return (MODE === 'rings' ? 'update-rings-' : 'maintenance-windows-') + (state.month || 'month'); }
+  function download(blob, file) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.appendChild(a); a.click(); a.remove(); }
+  $('dlSvg').addEventListener('click', function () { download(new Blob([buildSvg()], { type: 'image/svg+xml' }), fileBase() + '.svg'); });
+  $('dlPng').addEventListener('click', function () {
+    var svg = buildSvg(), m = svg.match(/width="(\d+)" height="(\d+)"/), w = +m[1], h = +m[2], scale = 2, img = new Image();
+    img.onload = function () {
+      var cv = document.createElement('canvas'); cv.width = w * scale; cv.height = h * scale;
+      var ctx = cv.getContext('2d'); ctx.scale(scale, scale); ctx.drawImage(img, 0, 0, w, h);
+      cv.toBlob(function (b) { download(b, fileBase() + '.png'); }, 'image/png');
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+  $('cpMd').addEventListener('click', function () {
+    var b = $('cpMd'), label = b.textContent;
+    navigator.clipboard.writeText(markdown()).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = label; }, 1500); });
+  });
+
+  // ---------- zoom and pan ----------
+  var MINSPAN = 3 * HOUR;
+  function syncBar() {
+    var zs = $('zs');
+    if (!view || !geo || !$('chart').firstChild) { zs.hidden = true; return; }
+    var full = geo.fe - geo.fs;
+    zs.hidden = false;
+    $('zt').style.left = ((geo.vs - geo.fs) / full * 100) + '%';
+    $('zt').style.width = ((geo.ve - geo.vs) / full * 100) + '%';
+  }
+  function draw() { if ($('chart').firstChild) $('chart').innerHTML = buildSvg(); syncBar(); }
+  function svgPoint(e) {
+    var svg = $('chart').querySelector('svg'); if (!svg || !geo) return null;
+    var r = svg.getBoundingClientRect(), k = geo.W / r.width;
+    return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k, k: k };
+  }
+  function inPlot(pnt) { return pnt && pnt.x >= geo.L && pnt.x <= geo.W - geo.R && pnt.y >= geo.T - 30 && pnt.y <= geo.endMain + 40; }
+  function zoomAt(t, factor) {
+    var vs = geo.vs, ve = geo.ve, span = ve - vs, full = geo.fe - geo.fs;
+    var ns = Math.max(MINSPAN, Math.min(full, span * factor));
+    var a = t - (t - vs) * ns / span;
+    view = { s: a, e: a + ns }; draw();
+  }
+  function setView(s0, e0) { view = { s: s0, e: e0 }; draw(); }
+  $('chart').addEventListener('wheel', function (e) {
+    var pnt = svgPoint(e); if (!inPlot(pnt)) return;
+    e.preventDefault();
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { var dsp = geo.ve - geo.vs, dd = e.deltaX / 600 * dsp; setView(geo.vs + dd, geo.ve + dd); return; }
+    var t = geo.vs + (pnt.x - geo.L) / geo.PW * (geo.ve - geo.vs);
+    zoomAt(t, e.deltaY > 0 ? 1.25 : 0.8);
+  }, { passive: false });
+  var drag = null;
+  $('chart').addEventListener('pointerdown', function (e) {
+    var pnt = svgPoint(e); if (!inPlot(pnt) || e.button !== 0) return;
+    var g = e.target.closest && e.target.closest('[data-t]');
+    e.preventDefault();
+    drag = { x: e.clientX, vs: geo.vs, ve: geo.ve, k: pnt.k, moved: false, t: g ? +g.getAttribute('data-t') : null, id: e.pointerId };
+  });
+  $('chart').addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var dx = (e.clientX - drag.x) * drag.k;
+    if (!drag.moved && Math.abs(dx) < 4) return;
+    if (!drag.moved) { drag.moved = true; $('chart').classList.add('drag'); try { $('chart').setPointerCapture(drag.id); } catch (er) { /* ignore */ } }
+    var dt = -dx / geo.PW * (drag.ve - drag.vs);
+    setView(drag.vs + dt, drag.ve + dt);
+  });
+  function endDrag() {
+    if (!drag) return;
+    var d = drag; drag = null; $('chart').classList.remove('drag');
+    if (!d.moved && d.t) setView(d.t - 10 * HOUR, d.t + 8 * HOUR);
+  }
+  $('chart').addEventListener('pointerup', endDrag);
+  $('chart').addEventListener('pointercancel', function () { drag = null; $('chart').classList.remove('drag'); });
+  $('chart').addEventListener('dblclick', function (e) { if (inPlot(svgPoint(e))) { view = null; draw(); } });
+  var bar = null;
+  $('zs').addEventListener('pointerdown', function (e) {
+    if (!geo || !view) return;
+    e.preventDefault();
+    var r = $('zs').getBoundingClientRect(), full = geo.fe - geo.fs, sp = geo.ve - geo.vs;
+    if (e.target !== $('zt')) { var tc = geo.fs + (e.clientX - r.left) / r.width * full; setView(tc - sp / 2, tc + sp / 2); }
+    bar = { x: e.clientX, vs: geo.vs, ve: geo.ve, w: r.width, full: full };
+    $('zs').classList.add('drag'); try { $('zs').setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
+  });
+  $('zs').addEventListener('pointermove', function (e) {
+    if (!bar) return;
+    var dt = (e.clientX - bar.x) / bar.w * bar.full;
+    setView(bar.vs + dt, bar.ve + dt);
+  });
+  function endBar() { bar = null; $('zs').classList.remove('drag'); }
+  $('zs').addEventListener('pointerup', endBar); $('zs').addEventListener('pointercancel', endBar);
+  $('zIn').addEventListener('click', function () { if (geo) zoomAt((geo.vs + geo.ve) / 2, 0.6); });
+  $('zOut').addEventListener('click', function () { if (geo) zoomAt((geo.vs + geo.ve) / 2, 1 / 0.6); });
+  $('zAll').addEventListener('click', function () { view = null; draw(); });
+  try { showDet = localStorage.getItem(KEY + '.det') === '1'; } catch (e) { /* no storage */ }
+  $('det').checked = showDet;
+  $('det').addEventListener('change', function () { showDet = $('det').checked; try { localStorage.setItem(KEY + '.det', showDet ? '1' : '0'); } catch (e) { /* no storage */ } draw(); });
+  var bladeOpen = window.innerWidth > 900;
+  try { var bs = localStorage.getItem(KEY + '.blade'); if (bs !== null && window.innerWidth > 900) bladeOpen = bs === '1'; } catch (e) { /* no storage */ }
+  function setBlade(open) {
+    bladeOpen = open; document.body.classList.toggle('mwp-blade', open);
+    try { localStorage.setItem(KEY + '.blade', open ? '1' : '0'); } catch (e) { /* no storage */ }
+  }
+  document.body.classList.toggle('mwp-blade', bladeOpen);
+  $('bOpen').addEventListener('click', function () { setBlade(true); });
+  $('bOpen2').addEventListener('click', function () { setBlade(!bladeOpen); });
+  $('bClose').addEventListener('click', function () { setBlade(false); });
+
+  if (MODE === 'rings') $('winBox').style.display = 'none';
+  renderAll();
+})();
+
+</script>
+{% endraw %}
