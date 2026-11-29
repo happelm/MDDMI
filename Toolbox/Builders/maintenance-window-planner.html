@@ -52,6 +52,11 @@ title: 'Maintenance window planner'
   .mwp .zoombar #zInfo { flex: 1 1 300px; }
   .mwp .chart svg { touch-action: pan-y; }
   .mwp .chart.drag { cursor: grabbing; }
+  .mwp .chart, .mwp .zscroll { -webkit-user-select: none; user-select: none; }
+  .mwp .zscroll { position: relative; height: 14px; margin: 6px 0 0; background: #eaeef2; border-radius: 7px; cursor: pointer; touch-action: none; }
+  .mwp .zscroll[hidden] { display: none; }
+  .mwp .zscroll div { position: absolute; top: 2px; bottom: 2px; min-width: 24px; background: #8c959f; border-radius: 5px; cursor: grab; }
+  .mwp .zscroll div:hover, .mwp .zscroll.drag div { background: #57606a; }
   .mwp .chart svg [data-t] { cursor: zoom-in; }
   .mwp fieldset.sticky .errors, .mwp fieldset.sticky .warns { margin: 4px 0 8px; }
   @media (max-width: 700px) { .mwp fieldset.sticky.on { position: static; box-shadow: none; } .mwp fieldset.sticky.on .chart { max-height: none; } .mwp .zoombar .pin { display: none; } }
@@ -97,6 +102,7 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
   <ul class="errors" id="errors"></ul>
   <ul class="warns" id="warns"></ul>
   <div class="chart" id="chart"></div>
+  <div class="zscroll" id="zs" hidden title="Drag to move the zoomed timeline"><div id="zt"></div></div>
   <div class="actions">
     <button type="button" class="primary" id="dlPng">Download PNG</button>
     <button type="button" id="dlSvg">Download SVG</button>
@@ -130,7 +136,7 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
   <div class="tablewrap">
   <table class="rings">
     <thead><tr><th>Ring name</th><th>Quality deferral (days)</th><th>Quality deadline (days)</th><th>Grace period (days)</th>
-      <th>Auto reboot before deadline</th><th>Maintenance window</th><th></th></tr></thead>
+      <th>Use deadline settings</th><th>Auto reboot before deadline</th><th>Maintenance window</th><th></th></tr></thead>
     <tbody id="rings"></tbody>
   </table>
   </div>
@@ -167,8 +173,12 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
     <li>One-time window: up to 90 days ahead. After it has passed without a policy change, Windows blocks the actions it governs for another 90 days –
       only deadlines move them then. A one-time window more than 90 days in the past is ignored.</li>
     <li>Requirements: Windows 11 24H2 with KB5077181 (build 26100.7840) or later. The window covers all Windows Update content
-      including Defender and feature updates. Microsoft recommends windows <strong>or</strong> deadlines – if you keep a deadline, make it longer than the
-      gap between two windows.</li>
+      including Defender and feature updates.</li>
+    <li><strong>Windows or deadlines?</strong> Microsoft generally recommends one or the other: both together don't break the update process, but make it
+      harder to tell when actions happen. Learn's own examples still combine them, and most tenants already have rings with deadlines.
+      Maintenance windows target userless and critical devices (kiosks, medical and manufacturing equipment); for devices with users Learn points to
+      the default experience or compliance deadlines. <strong>Use deadline settings = No</strong> shows a window-only ring: nothing forces the update,
+      a device that misses the window waits for the next one. If you keep a deadline, make it longer than the gap between two windows.</li>
     <li>Community lab results (Rudy Ooms, Joost Gelijsteen): a device that is off or asleep misses the window; "Succeeded" in the policy report only
       means the settings arrived, not that an update installed.</li>
   </ul>
@@ -201,7 +211,7 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
     for (var k in o) w[k] = o[k];
     return w;
   }
-  function ring(name, qd, dl, gr, w, ar) { return { name: name, qd: qd, dl: dl, gr: gr, ar: ar !== false, win: w || '' }; }
+  function ring(name, qd, dl, gr, w, ar, ud) { return { name: name, qd: qd, dl: dl, gr: gr, ar: ar !== false, win: w || '', ud: ud !== false }; }
 
   var SCN = [
     { id: 'course', title: 'Course rings, nightly window', sub: 'Every ring restarts at night',
@@ -234,6 +244,11 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
       inst: 1, off: 5, scan: '10:00',
       wins: [win('w1', 'Saturday 08:00', {})],
       rings: [ring('Pilot Ring', 0, 7, 2, 'w1')] },
+    { id: 'nodeadline', title: 'Window only, no deadline', sub: 'Microsoft\'s recommendation and its price',
+      story: 'Microsoft recommends maintenance windows or deadlines, not both, and windows mainly for userless and critical devices (kiosks, shop floor). Without a deadline nothing forces the update: a device that is off on Saturday simply waits for the next Saturday. With a deadline it gets the update on time, but outside the window. Compare the "device off" rows.',
+      inst: 1, off: 5, scan: '10:00',
+      wins: [win('w1', 'Saturday 08:00', {})],
+      rings: [ring('Window only', 0, 7, 2, 'w1', true, false), ring('Window + 7-day deadline', 0, 7, 2, 'w1')] },
     { id: 'monthly', title: 'Monthly window', sub: 'Third Saturday, long vs short deadline',
       story: 'A monthly window on the third Saturday, 08:00 for 6 hours. It comes 4 or 11 days after Patch Tuesday, depending on the month. A 14-day deadline leaves room for it; a 3-day deadline always forces the restart outside. Change the month to see both cases.',
       inst: 1, off: 0, scan: '10:00',
@@ -307,25 +322,26 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
     var pt = patchTuesday(), t = (state.scan || '10:00').split(':'), inst = Math.max(0.25, parseFloat(state.inst) || 1);
     var scan = addDays(pt, +r.qd); scan.setHours(+t[0] || 0, +t[1] || 0, 0, 0);
     var avail = offDays ? addDays(scan, offDays) : scan;
-    var dlEnd = addDays(scan, +r.dl), w = winById(r.win);
-    var c = { pt: pt, scan: scan, avail: avail, dlEnd: dlEnd, w: w, occ: [], off: offDays };
+    var hasDl = r.ud !== false, dlEnd = hasDl ? addDays(scan, +r.dl) : addDays(pt, 3650), w = winById(r.win);
+    var c = { pt: pt, scan: scan, avail: avail, dlEnd: dlEnd, w: w, occ: [], off: offDays, hasDl: hasDl };
     if (w) c.occ = occurrences(w, pt, addDays(pt, 75));
     // install start
     var installStart = avail, installHow = 'offered';
     if (w && +w.action !== 3) {
       var o = c.occ.filter(function (x) { return x.e > avail && maxD(x.s, avail) < dlEnd; })[0];
       if (o) { installStart = maxD(o.s, avail); installHow = 'window'; }
-      else { installStart = maxD(dlEnd, avail); installHow = 'deadline'; }
+      else if (hasDl) { installStart = maxD(dlEnd, avail); installHow = 'deadline'; }
     }
     c.install = installStart; c.installHow = installHow;
     c.pending = addHours(installStart, inst);
-    c.grEnd = addDays(c.pending, +r.gr);
+    c.grEnd = hasDl ? addDays(c.pending, +r.gr) : c.pending;
     c.eff = maxD(dlEnd, c.grEnd); c.byGrace = +r.gr > 0 && c.grEnd > dlEnd;
     c.restart = c.eff; c.how = 'forced';
+    if (!hasDl) { c.restart = c.pending; c.how = w ? 'blocked' : 'auto'; c.eff = c.pending; }
     if (w) {
       for (var i = 0; i < c.occ.length; i++) {
         var x = c.occ[i], last = new Date(x.e.getTime() - 30 * 60000), tt = maxD(c.pending, x.s);
-        if (tt > c.eff) break;
+        if (hasDl && tt > c.eff) break;
         if (tt <= last && x.e > c.pending) { c.restart = tt; c.how = 'window'; c.restartOcc = x; break; }
       }
     }
@@ -383,6 +399,7 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
       var wsel = '<option value="">None</option>' + state.wins.map(function (w) { return '<option value="' + esc(w.id) + '"' + (r.win === w.id ? ' selected' : '') + '>' + esc(w.name) + '</option>'; }).join('');
       return '<tr><td class="name" data-l="Ring name"><input type="text" data-i="' + i + '" data-k="name" value="' + esc(r.name) + '" aria-label="Ring name"></td>' +
         num('qd', 'Quality deferral', 30) + num('dl', 'Quality deadline', 30) + num('gr', 'Grace period', 7) +
+        '<td data-l="Use deadline settings"><select data-i="' + i + '" data-k="ud"><option value="1"' + (r.ud !== false ? ' selected' : '') + '>Yes</option><option value="0"' + (r.ud !== false ? '' : ' selected') + '>No</option></select></td>' +
         '<td data-l="Auto reboot before deadline"><select data-i="' + i + '" data-k="ar"><option value="1"' + (r.ar ? ' selected' : '') + '>Yes</option><option value="0"' + (r.ar ? '' : ' selected') + '>No</option></select></td>' +
         '<td data-l="Maintenance window"><select data-i="' + i + '" data-k="win">' + wsel + '</select></td>' +
         '<td data-l=""><button type="button" class="small" data-del="' + i + '">Remove</button></td></tr>';
@@ -415,8 +432,14 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
     if (!errs.length) state.rings.forEach(function (r) {
       if (!winById(r.win)) return;
       var c = sim(r, 0);
+      if (c.how === 'blocked') warns.push(r.name + ': no usable window ahead and no deadline – the update waits.');
       if (c.how === 'forced') warns.push(r.name + ': the restart is forced outside the window on ' + fmtShort(c.restart) + ' – the ' + (c.byGrace ? 'grace period' : 'deadline') + ' ends before the next usable window.');
     });
+    if (!errs.length) state.rings.forEach(function (r) {
+      if (r.ud === false && !winById(r.win)) warns.push(r.name + ': no deadline and no window – nothing forces the update. The page shows the earliest restart; Windows picks a time outside active hours.');
+    });
+    if (state.rings.some(function (r) { return r.ud !== false && winById(r.win); }))
+      warns.push('Rings with a window and a deadline: Microsoft recommends one or the other. Both together work – an expired deadline wins – but make it harder to predict the restart.');
     return { errs: errs, warns: warns };
   }
 
@@ -433,10 +456,12 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
   var C = { win: '#e9dcfb', last: '#c9a8f5', winEdge: '#8250df', blue: '#0078d4', grace: '#d4a72c', inst: '#2da44e', forced: '#cf222e', ok: '#1a7f37', txt: '#1f2328', mut: '#57606a', faint: '#8c959f', grid: '#e5e7eb', wk: '#f3f4f6' };
 
   var view = null, geo = null, showDet = true;
+  var HOWCOL = { window: '#1a7f37', forced: '#cf222e', auto: '#8c959f', blocked: '#8c959f' };
+  var HOWLBL = { window: ' restart', forced: ' forced restart', auto: ' earliest restart (no deadline)', blocked: ' no window ahead' };
   function buildSvg() {
     var rows = rowsAll(), pt = patchTuesday();
     var maxT = 8 * DAY;
-    rows.forEach(function (x) { maxT = Math.max(maxT, x.c.restart - pt + DAY / 2, x.c.eff - pt + DAY / 2); });
+    rows.forEach(function (x) { maxT = Math.max(maxT, x.c.restart - pt + DAY / 2, x.c.hasDl ? x.c.eff - pt + DAY / 2 : 0); });
     var days = Math.ceil(maxT / DAY) + 1;
     var W = 1100, L = 210, R = 24, T = 64, RH = 48, endMain = T + rows.length * RH, PW = W - L - R;
     var t0 = midnight(pt), fs = t0.getTime(), fe = addDays(t0, days).getTime();
@@ -505,7 +530,7 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
       });
       if (!c.w && row.r.ar && c.eff > c.pending) p.push('<rect x="' + clip(X(c.pending)).toFixed(1) + '" y="' + (mid - 16) + '" width="' + Math.max(0, clip(X(c.eff)) - clip(X(c.pending))).toFixed(1) + '" height="32" fill="url(#auto)" opacity="0.7"/>');
       if (c.scan > pt) p.push('<line x1="' + clip(X(pt)).toFixed(1) + '" y1="' + mid + '" x2="' + clip(X(c.scan)).toFixed(1) + '" y2="' + mid + '" stroke="' + C.faint + '" stroke-width="2" stroke-dasharray="2 3"/>');
-      p.push('<rect x="' + clip(X(c.scan)).toFixed(1) + '" y="' + (mid - 10) + '" width="' + Math.max(2, clip(X(c.dlEnd)) - clip(X(c.scan))).toFixed(1) + '" height="8" rx="2" fill="' + C.blue + '"/>');
+      if (c.hasDl) p.push('<rect x="' + clip(X(c.scan)).toFixed(1) + '" y="' + (mid - 10) + '" width="' + Math.max(2, clip(X(c.dlEnd)) - clip(X(c.scan))).toFixed(1) + '" height="8" rx="2" fill="' + C.blue + '"/>');
       if (c.off) p.push('<rect x="' + clip(X(c.scan)).toFixed(1) + '" y="' + (mid + 2) + '" width="' + Math.max(1, clip(X(c.avail)) - clip(X(c.scan))).toFixed(1) + '" height="8" fill="#afb8c1"/>');
       if (c.grEnd > c.pending) p.push('<rect x="' + clip(X(c.pending)).toFixed(1) + '" y="' + (mid + 2) + '" width="' + Math.max(0, clip(X(c.grEnd)) - clip(X(c.pending))).toFixed(1) + '" height="8" rx="2" fill="' + C.grace + '"/>');
       var ix1 = clip(X(c.install)), ix2 = clip(X(c.pending));
@@ -513,9 +538,9 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
       if (ix2 - ix1 > 110) p.push('<text x="' + ((ix1 + ix2) / 2).toFixed(1) + '" y="' + (mid + 20) + '" text-anchor="middle" fill="' + C.inst + '" font-size="10">install ' + hm(c.install) + '–' + hm(c.pending) + '</text>');
       if (pxHour >= 4) p.push('<line x1="' + X(c.pending).toFixed(1) + '" y1="' + mid + '" x2="' + X(c.pending).toFixed(1) + '" y2="' + (mid + 12) + '" stroke="' + C.mut + '" stroke-width="2"/>');
       p.push('<circle cx="' + X(c.scan).toFixed(1) + '" cy="' + (mid - 6) + '" r="4" fill="#ffffff" stroke="' + C.blue + '" stroke-width="2"/>');
-      var ex = X(c.restart), col = c.how === 'window' ? C.ok : C.forced;
+      var ex = X(c.restart), col = HOWCOL[c.how];
       p.push('<g data-t="' + c.restart.getTime() + '">' + diamond(ex, mid, col) + '<rect x="' + (ex - 10).toFixed(1) + '" y="' + (mid - 10) + '" width="20" height="20" fill="transparent"/></g>');
-      var lbl = (pxHour >= 14 ? hm(c.restart) : fmtShort(c.restart)) + (c.how === 'window' ? ' restart' : ' forced restart'), right = ex + 12 + lbl.length * 6.5 > W - R;
+      var lbl = (pxHour >= 14 ? hm(c.restart) : fmtShort(c.restart)) + HOWLBL[c.how], right = ex + 12 + lbl.length * 6.5 > W - R;
       p.push('<text x="' + (right ? ex - 12 : ex + 12).toFixed(1) + '" y="' + (mid + 4) + '" text-anchor="' + (right ? 'end' : 'start') + '" fill="' + col + '" font-weight="600" stroke="#ffffff" stroke-width="3" paint-order="stroke">' + esc(lbl) + '</text>');
     });
     s.push('<g clip-path="url(#plot)">' + p.join('') + '</g>');
@@ -573,9 +598,9 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
         s.push('<text x="' + (r1 ? HX(c.install) - 8 : ax).toFixed(1) + '" y="' + (mid - 6) + '" text-anchor="' + (r1 ? 'end' : 'start') + '" fill="' + col + '" stroke="#ffffff" stroke-width="3" paint-order="stroke">' + esc(lb) + '</text>');
         return;
       }
-      var rx = HX(c.restart); col = c.how === 'window' ? C.ok : C.forced;
+      var rx = HX(c.restart); col = HOWCOL[c.how];
       s.push(diamond(rx, mid - 6, col));
-      lb = hm(c.restart) + (c.how === 'window' ? ' restart in window' : ' forced restart');
+      lb = hm(c.restart) + (c.how === 'window' ? ' restart in window' : HOWLBL[c.how]);
       var right = rx + 12 + lb.length * 6.5 > W - 4;
       s.push('<text x="' + (right ? rx - 12 : rx + 12).toFixed(1) + '" y="' + (mid - 2) + '" text-anchor="' + (right ? 'end' : 'start') + '" fill="' + col + '" font-weight="600" stroke="#ffffff" stroke-width="3" paint-order="stroke">' + esc(lb) + '</text>');
     });
@@ -595,6 +620,7 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
     leg('<rect x="0" y="-7" width="16" height="14" fill="' + C.last + '"/>', 'Last 30 min: no new restart');
     leg('<path d="M 8 -7 l 7 7 l -7 7 l -7 -7 z" fill="' + C.ok + '"/>', 'Restart in window');
     leg('<path d="M 8 -7 l 7 7 l -7 7 l -7 -7 z" fill="' + C.forced + '"/>', 'Forced restart (deadline/grace)');
+    if (state.rings.some(function (r) { return r.ud === false && !winById(r.win); })) leg('<path d="M 8 -7 l 7 7 l -7 7 l -7 -7 z" fill="#8c959f"/>', 'Earliest restart, not forced');
     if (state.rings.some(function (r) { return r.ar && !winById(r.win); })) leg('<rect x="0" y="-6" width="16" height="12" fill="url(#auto)"/>', 'Auto restart outside active hours (no window)');
     if (parseInt(state.off, 10) > 0) leg('<rect x="0" y="-4" width="16" height="8" fill="#afb8c1"/>', 'Device off');
     s.push('<text x="16" y="' + (ly + 26) + '" fill="' + C.faint + '" font-size="11">Weekends shaded. Device local time. Assumes the scan at the set time on the offer day. Built with the MDDMI maintenance window planner.</text>');
@@ -608,9 +634,9 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
     var off = Math.max(0, parseInt(state.off, 10) || 0);
     return state.rings.map(function (r) {
       var c = sim(r, 0), o = off ? sim(r, off) : null, w = c.w;
-      function how(x) { return x.how === 'window' ? 'in window' : 'forced (' + (x.byGrace ? 'grace' : 'deadline') + ')'; }
+      function how(x) { return x.how === 'window' ? 'in window' : x.how === 'auto' ? 'not forced (no deadline)' : x.how === 'blocked' ? 'waits (no window ahead)' : 'forced (' + (x.byGrace ? 'grace' : 'deadline') + ')'; }
       return {
-        Ring: r.name, 'Deferral / deadline / grace': r.qd + ' / ' + r.dl + ' / ' + r.gr,
+        Ring: r.name, 'Deferral / deadline / grace': r.ud === false ? r.qd + ' / no deadline' : r.qd + ' / ' + r.dl + ' / ' + r.gr,
         'Maintenance window': w ? w.name : 'none', 'Update action': w ? ACT[w.action] : '',
         'Offered': fmt(c.scan), 'Install starts': fmt(c.install) + (c.installHow === 'deadline' ? ' (deadline)' : ''),
         'Restart': fmt(c.restart), 'How': how(c),
@@ -642,6 +668,7 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
     $('ptInfo').textContent = 'Patch Tuesday: ' + fmt(patchTuesday()).slice(0, 14) + '. Day 0 of the timeline.';
     var ok = !v.errs.length;
     $('chart').innerHTML = ok ? buildSvg() : '';
+    if (typeof syncBar === 'function') syncBar();
     if (ok) renderTable(); else $('result').innerHTML = '';
     ['dlPng', 'dlSvg', 'cpMd'].forEach(function (id) { $(id).disabled = !ok; });
     save();
@@ -687,7 +714,7 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
   $('rings').addEventListener('input', onRing); $('rings').addEventListener('change', onRing);
   function onRing(e) {
     var t = e.target, i = t.dataset.i, k = t.dataset.k; if (i === undefined || !k) return;
-    state.rings[+i][k] = k === 'ar' ? t.value === '1' : t.value;
+    state.rings[+i][k] = (k === 'ar' || k === 'ud') ? t.value === '1' : t.value;
     custom(); update();
   }
   $('rings').addEventListener('click', function (e) {
@@ -722,7 +749,15 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
 
   // ---------- zoom and pan ----------
   var MINSPAN = 3 * HOUR;
-  function draw() { if ($('chart').firstChild) $('chart').innerHTML = buildSvg(); }
+  function syncBar() {
+    var zs = $('zs');
+    if (!view || !geo || !$('chart').firstChild) { zs.hidden = true; return; }
+    var full = geo.fe - geo.fs;
+    zs.hidden = false;
+    $('zt').style.left = ((geo.vs - geo.fs) / full * 100) + '%';
+    $('zt').style.width = ((geo.ve - geo.vs) / full * 100) + '%';
+  }
+  function draw() { if ($('chart').firstChild) $('chart').innerHTML = buildSvg(); syncBar(); }
   function svgPoint(e) {
     var svg = $('chart').querySelector('svg'); if (!svg || !geo) return null;
     var r = svg.getBoundingClientRect(), k = geo.W / r.width;
@@ -739,6 +774,7 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
   $('chart').addEventListener('wheel', function (e) {
     var pnt = svgPoint(e); if (!inPlot(pnt)) return;
     e.preventDefault();
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { var dsp = geo.ve - geo.vs, dd = e.deltaX / 600 * dsp; setView(geo.vs + dd, geo.ve + dd); return; }
     var t = geo.vs + (pnt.x - geo.L) / geo.PW * (geo.ve - geo.vs);
     zoomAt(t, e.deltaY > 0 ? 1.25 : 0.8);
   }, { passive: false });
@@ -746,6 +782,7 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
   $('chart').addEventListener('pointerdown', function (e) {
     var pnt = svgPoint(e); if (!inPlot(pnt) || e.button !== 0) return;
     var g = e.target.closest && e.target.closest('[data-t]');
+    e.preventDefault();
     drag = { x: e.clientX, vs: geo.vs, ve: geo.ve, k: pnt.k, moved: false, t: g ? +g.getAttribute('data-t') : null, id: e.pointerId };
   });
   $('chart').addEventListener('pointermove', function (e) {
@@ -764,6 +801,22 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
   $('chart').addEventListener('pointerup', endDrag);
   $('chart').addEventListener('pointercancel', function () { drag = null; $('chart').classList.remove('drag'); });
   $('chart').addEventListener('dblclick', function (e) { if (inPlot(svgPoint(e))) { view = null; draw(); } });
+  var bar = null;
+  $('zs').addEventListener('pointerdown', function (e) {
+    if (!geo || !view) return;
+    e.preventDefault();
+    var r = $('zs').getBoundingClientRect(), full = geo.fe - geo.fs, sp = geo.ve - geo.vs;
+    if (e.target !== $('zt')) { var tc = geo.fs + (e.clientX - r.left) / r.width * full; setView(tc - sp / 2, tc + sp / 2); }
+    bar = { x: e.clientX, vs: geo.vs, ve: geo.ve, w: r.width, full: full };
+    $('zs').classList.add('drag'); try { $('zs').setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
+  });
+  $('zs').addEventListener('pointermove', function (e) {
+    if (!bar) return;
+    var dt = (e.clientX - bar.x) / bar.w * bar.full;
+    setView(bar.vs + dt, bar.ve + dt);
+  });
+  function endBar() { bar = null; $('zs').classList.remove('drag'); }
+  $('zs').addEventListener('pointerup', endBar); $('zs').addEventListener('pointercancel', endBar);
   $('zIn').addEventListener('click', function () { if (geo) zoomAt((geo.vs + geo.ve) / 2, 0.6); });
   $('zOut').addEventListener('click', function () { if (geo) zoomAt((geo.vs + geo.ve) / 2, 1 / 0.6); });
   $('zAll').addEventListener('click', function () { view = null; draw(); });
