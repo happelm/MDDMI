@@ -64,7 +64,6 @@ More rules:
 - Once a deadline is set, the device downloads and installs the update **as soon as it is offered**. The **Automatic update behavior** of the ring applies until the deadline and is ignored after it.
 - **Auto reboot before deadline = Yes** (recommended): Windows restarts outside active hours before the deadline. **No**: Windows waits until the deadline and then restarts, even during active hours.
 - Microsoft recommends a quality update deadline of **1** day, a feature update deadline of **2** days, a grace period of 2 days for quality and 7 days for feature updates, and no more than **7 days** from release to install (deferral + deadline + grace).
-- The Intune documentation lists a deadline range of 2–30 days. The portal saved **1** in class, and the Windows Update CSP allows 0–30.
 - Maintenance windows (Windows 11 24H2 and later): use either maintenance windows or deadlines, not both. An expired deadline wins.
 
 ### Hotpatch, expedite and reports

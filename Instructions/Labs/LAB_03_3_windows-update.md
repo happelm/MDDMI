@@ -51,5 +51,4 @@ All steps: Intune admin center → Devices → Windows → **Windows updates**, 
 
 **Why deadline and grace period:** The deadline counts from when the device finds the update, the grace period from when a restart is pending. Whichever ends later is the moment Windows forces the restart. Details are in the [Day 3 notes](../Notes/DAY_03_notes.html).
 
-**Why the deadline field accepts 1:** The Intune documentation lists 2–30 days, but the portal saved 1 in class. The Windows Update CSP allows 0–30, and Microsoft recommends 1 day for quality updates.
 <!-- Source: Day 3 recording 2026-10-21 PM 00:20–01:16 and Michael's decisions 2026-10-22 (deadline 1 saved in portal, only Test Ring and Broad Ring in the guide, all other steps hands-on). Learn: manage update rings (pause 35 days, uninstall), ref-update-ring-settings, policy-csp-update, update-policies, configure-feature-update-policy (required update, rollout options), enable-windows-diagnostic-data (toggle name), Autopatch tenant settings (hotpatch). Expedite and the Windows quality update policy: talk only. -->
