@@ -54,6 +54,10 @@ For devices with users (information workers) use the <a href="update-ring-planne
       Maintenance windows target userless and critical devices (kiosks, medical and manufacturing equipment); for devices with users Learn points to
       the default experience or compliance deadlines. <strong>Use deadline settings = No</strong> shows a window-only ring: nothing forces the update,
       a device that misses the window waits for the next one. If you keep a deadline, make it longer than the gap between two windows.</li>
+    <li><strong>Device off</strong> (after the scan, after the install, or every weekend): a device that is off can't scan, install or restart and misses
+      windows. If the effective deadline passes while it's off, the page forces the restart 15 minutes after start (VERIFY: exact delay).
+      <strong>One window per device:</strong> the Policy CSP holds one schedule, so two maintenance window policies on the same device would conflict
+      (inference from the CSP; VERIFY). Several days a week go into one weekly window.</li>
     <li>Community lab results (Rudy Ooms, Joost Gelijsteen): a device that is off or asleep misses the window; "Succeeded" in the policy report only
       means the settings arrived, not that an update installed.</li>
   </ul>

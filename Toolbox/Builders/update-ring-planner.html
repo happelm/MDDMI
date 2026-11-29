@@ -38,8 +38,12 @@ use the <a href="maintenance-window-planner.html">maintenance window planner</a>
       Windows (outside active hours) decides when it happens.</li>
     <li>A quality update always needs a restart, so there is always a diamond. With deferral, deadline and grace 0 the restart is forced right after
       the install. Exception not shown here: in hotpatch months a hotpatch-capable device installs without a restart.</li>
-    <li>"Device off" adds a row for a device that found the update but was switched off before it could install, for example during a vacation.
-      The grace period gives the user time after the install.</li>
+    <li><strong>Device off</strong>: "right after the scan" is a device that found the update but was switched off before it could install, for example
+      during a vacation. "Right after the install" is a device shut down with a restart pending – a plain shutdown. "Update and shut down" completes the
+      update while shutting down; the page doesn't model it (VERIFY). The weekend option switches every device off from Friday to Monday.
+      A device that is off can't scan, install or restart. The grace period gives the user time after the install.</li>
+    <li>If the effective deadline passes while the device is off, the page forces the restart <strong>15 minutes after start</strong>, the final notice.
+      In the field the restart comes shortly after the user starts working (VERIFY: exact delay).</li>
     <li>Microsoft's guidance for quality updates: deferral + deadline + grace no more than <strong>7 days</strong>; recommended deadline 1 day
       for quality and 2 days for feature updates, grace 2 days (quality) and 7 days (feature). Feature deferral and deadline appear in the table only;
       the timeline shows the quality update.</li>

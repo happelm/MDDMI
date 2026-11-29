@@ -80,6 +80,9 @@
     .mwp .blade { width: 100%; }
     body.mwp-blade .content { padding-right: 16px; }
   }
+  .mwp label.chk { display: flex; align-items: center; gap: 6px; font-weight: 400; margin: 12px 0 2px; }
+  .mwp .used { font-size: 13px; color: #57606a; margin: 2px 0 6px; }
+  .mwp .unused { font-size: 13px; color: #9a6700; margin: 2px 0 6px; }
   .mwp .csp { color: #8250df; font-size: 12px; font-weight: 400; }
   @media (max-width: 700px) {
     .mwp table.rings thead { display: none; }
@@ -137,10 +140,17 @@
     <div><label for="month">Update month</label><input type="month" id="month"></div>
     <div><label for="scan">Device scans at</label><input type="time" id="scan" value="10:00"></div>
     <div><label for="inst">Install takes (hours)</label><input type="number" id="inst" min="0.25" max="12" step="0.25" value="1"></div>
-    <div><label for="off">Device off after the scan (days)</label><input type="number" id="off" min="0" max="30" value="0"></div>
+    <div><label for="off">Device off (days)</label><input type="number" id="off" min="0" max="30" value="0"></div>
+    <div><label for="offAt">Switched off</label><select id="offAt"><option value="scan">right after the scan</option><option value="install">right after the install (restart pending)</option></select></div>
+  </div>
+  <label class="chk"><input type="checkbox" id="wk"> Users shut down for the weekend</label>
+  <div class="row">
+    <div><label for="wkFrom">Off on Friday at</label><input type="time" id="wkFrom" value="12:00"></div>
+    <div><label for="wkTo">Back on Monday at</label><input type="time" id="wkTo" value="07:30"></div>
   </div>
   <p class="hint">The device scans at that time on the day its ring offers the update. "Install takes" is the time from install start to the pending restart.
-    "Device off" adds a row per ring for a device that is switched off right after the scan (0 = no extra row). Windows that pass while it's off are missed.</p>
+    "Device off" adds a row per ring for a device that is switched off for that many days (0 = no extra row). The weekend option switches every device off
+    from Friday to Monday. A device that is off can't scan, install or restart, and misses windows.</p>
   <p class="hint" id="ptInfo"></p>
 </fieldset>
 
@@ -196,6 +206,14 @@
       story: 'A Pilot device is switched off right after it found the update, for example during a vacation. When it comes back the deadline has long expired, but the grace period still gives the user 2 days after the install before Windows forces the restart.',
       inst: 1, off: 7, scan: '10:00', wins: [],
       rings: [ring('Pilot Ring', 3, 2, 2, '', true, true, 30, 2)] },
+    { id: 'weekend', title: 'Weekend: off Friday noon', sub: 'Forced restart right after start on Monday',
+      story: 'Users shut down on Friday at 12:00 and start again on Monday at 07:30. The Pilot ring offers the update on Friday morning: installed before noon, restart pending, then the device is off. Deadline and grace expire on Sunday, so on Monday Windows forces the restart about 15 minutes after start – right when the user starts working. With a 3-day grace period the forced restart moves to Monday 11:00 and the user can restart on their own in the morning.',
+      inst: 1, off: 0, scan: '10:00', wk: true, wins: [],
+      rings: [ring('Pilot Ring', 3, 2, 2, '', true, true, 30, 2), ring('Pilot, grace 3 days', 3, 2, 3, '', true, true, 30, 2)] },
+    { id: 'shutdown', title: 'Shut down right after the install', sub: 'Restart pending, back after the deadline',
+      story: 'The install finishes on Tuesday, the restart is pending, and the user shuts the device down (a plain shutdown, not "Update and shut down") for 2 days. Without grace the deadline passes while the device is off: forced restart about 15 minutes after start. The grace period counts from the pending restart, so with 3 days of grace the user gets a day after coming back. Compare the "off 2 d after install" rows.',
+      inst: 1, off: 2, offAt: 'install', scan: '10:00', wins: [],
+      rings: [ring('Deadline 2, grace 0', 0, 2, 0, ''), ring('Deadline 2, grace 3', 0, 2, 3, '')] },
     { id: 'autoreboot', title: 'Auto reboot before deadline', sub: 'Yes vs No',
       story: 'Same deadline and grace, different "Auto reboot before deadline". Yes: from the pending restart Windows tries to restart outside active hours (hatched) until the forced restart. No: it waits for the user or for the forced restart. The red diamond is the latest restart in both cases.',
       inst: 1, off: 0, scan: '10:00', wins: [],
@@ -258,7 +276,7 @@
   function loadScenario(id) {
     var s = SCN.filter(function (x) { return x.id === id; })[0] || SCN[0];
     var keepMonth = state && state.month;
-    state = { scn: s.id, wins: clone(s.wins), rings: clone(s.rings), inst: s.inst, off: s.off, scan: s.scan, month: keepMonth || '' };
+    state = { scn: s.id, wins: clone(s.wins), rings: clone(s.rings), inst: s.inst, off: s.off, offAt: s.offAt || 'scan', wk: !!s.wk, wkFrom: s.wkFrom || '12:00', wkTo: s.wkTo || '07:30', scan: s.scan, month: keepMonth || '' };
   }
   if (!state || !state.rings || !state.wins) loadScenario(SCN[0].id);
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* no storage */ } }
@@ -315,33 +333,55 @@
   function winById(id) { return state.wins.filter(function (w) { return w.id === id; })[0] || null; }
 
   // ---------- simulation ----------
+  function weekendOffs(pt) {
+    var res = [], f = (state.wkFrom || '12:00').split(':'), b = (state.wkTo || '07:30').split(':');
+    for (var d = addDays(midnight(pt), -7); d < addDays(pt, 80); d = addDays(d, 1)) {
+      if (d.getDay() !== 5) continue;
+      var st = new Date(d.getFullYear(), d.getMonth(), d.getDate(), +f[0] || 0, +f[1] || 0), m = addDays(d, 3);
+      res.push({ s: st, e: new Date(m.getFullYear(), m.getMonth(), m.getDate(), +b[0] || 0, +b[1] || 0) });
+    }
+    return res;
+  }
   function sim(r, offDays) {
     var pt = patchTuesday(), t = (state.scan || '10:00').split(':'), inst = Math.max(0.25, parseFloat(state.inst) || 1);
-    var scan = addDays(pt, +r.qd); scan.setHours(+t[0] || 0, +t[1] || 0, 0, 0);
-    var avail = offDays ? addDays(scan, offDays) : scan;
+    var offs = state.wk ? weekendOffs(pt) : [];
+    function offAt(x) { for (var k = 0; k < offs.length; k++) if (x >= offs[k].s && x < offs[k].e) return offs[k]; return null; }
+    function nextOn(x) { var o, n = 0; while ((o = offAt(x)) && n++ < 50) x = o.e; return x; }
+    var scan0 = addDays(pt, +r.qd); scan0.setHours(+t[0] || 0, +t[1] || 0, 0, 0);
+    var scan = nextOn(scan0);
+    if (offDays && state.offAt !== 'install') offs.push({ s: scan, e: addDays(scan, offDays) });
+    var avail = nextOn(scan);
     var hasDl = r.ud !== false, dlEnd = hasDl ? addDays(scan, +r.dl) : addDays(pt, 3650), w = winById(r.win);
     var c = { pt: pt, scan: scan, avail: avail, dlEnd: dlEnd, w: w, occ: [], off: offDays, hasDl: hasDl };
     if (w) c.occ = occurrences(w, pt, addDays(pt, 75));
     // install start
     var installStart = avail, installHow = 'offered';
     if (w && +w.action !== 3) {
-      var o = c.occ.filter(function (x) { return x.e > avail && maxD(x.s, avail) < dlEnd; })[0];
-      if (o) { installStart = maxD(o.s, avail); installHow = 'window'; }
-      else if (hasDl) { installStart = maxD(dlEnd, avail); installHow = 'deadline'; }
+      installStart = null;
+      for (var a = 0; a < c.occ.length; a++) {
+        var oc = c.occ[a]; if (oc.e <= avail) continue;
+        var ts = nextOn(maxD(oc.s, avail));
+        if (ts >= dlEnd) break;
+        if (ts < oc.e) { installStart = ts; installHow = 'window'; break; }
+      }
+      if (!installStart) { installStart = hasDl ? nextOn(maxD(dlEnd, avail)) : avail; installHow = hasDl ? 'deadline' : 'offered'; }
     }
     c.install = installStart; c.installHow = installHow;
     c.pending = addHours(installStart, inst);
+    if (offDays && state.offAt === 'install') offs.push({ s: c.pending, e: addDays(c.pending, offDays) });
     c.grEnd = hasDl ? addDays(c.pending, +r.gr) : c.pending;
     c.eff = maxD(dlEnd, c.grEnd); c.byGrace = +r.gr > 0 && c.grEnd > dlEnd;
     c.restart = c.eff; c.how = 'forced';
-    if (!hasDl) { c.restart = c.pending; c.how = w ? 'blocked' : 'auto'; c.eff = c.pending; }
+    if (offAt(c.eff)) { c.restart = new Date(nextOn(c.eff).getTime() + 15 * 60000); c.atBoot = true; }
+    if (!hasDl) { c.restart = nextOn(c.pending); c.how = w ? 'blocked' : 'auto'; c.eff = c.pending; c.atBoot = false; }
     if (w) {
       for (var i = 0; i < c.occ.length; i++) {
-        var x = c.occ[i], last = new Date(x.e.getTime() - 30 * 60000), tt = maxD(c.pending, x.s);
+        var x = c.occ[i], last = new Date(x.e.getTime() - 30 * 60000), tt = nextOn(maxD(c.pending, x.s));
         if (hasDl && tt > c.eff) break;
-        if (tt <= last && x.e > c.pending) { c.restart = tt; c.how = 'window'; c.restartOcc = x; break; }
+        if (tt <= last && x.e > c.pending) { c.restart = tt; c.how = 'window'; c.restartOcc = x; c.atBoot = false; break; }
       }
     }
+    c.offs = offs;
     return c;
   }
 
@@ -359,7 +399,11 @@
   function renderWins() {
     $('wins').innerHTML = state.wins.map(function (w, i) {
       function opt(v, l, cur) { return '<option value="' + v + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + esc(l) + '</option>'; }
-      var h = '<div class="item"><h3><span>Window ' + (i + 1) + '</span><button type="button" class="small" data-wdel="' + i + '">Remove</button></h3><div class="row">' +
+      var users = state.rings.filter(function (r) { return r.win === w.id; }).map(function (r) { return r.name; });
+      var h = '<div class="item"><h3><span>Window ' + (i + 1) + '</span><button type="button" class="small" data-wdel="' + i + '">Remove</button></h3>' +
+        (users.length ? '<p class="used">Used by: ' + esc(users.join(', ')) + '</p>'
+          : '<p class="unused">Not used by any ring, so the timeline doesn\'t show it. A device gets one maintenance window: pick it for a ring under Rings, or <button type="button" class="small" data-wring="' + i + '">Add a ring with this window</button></p>') +
+        '<div class="row">' +
         '<div><label>Name</label><input type="text" data-w="' + i + '" data-k="name" value="' + esc(w.name) + '"></div>' +
         '<div><label>Update action</label><select data-w="' + i + '" data-k="action">' + opt(1, ACT[1], w.action) + opt(2, ACT[2], w.action) + opt(3, ACT[3], w.action) + '</select></div>' +
         '<div><label>Repeat schedule</label><select data-w="' + i + '" data-k="repeat">' + opt('none', 'None (one-time)', w.repeat) + opt('daily', 'Daily', w.repeat) + opt('weekly', 'Weekly', w.repeat) + opt('monthly', 'Monthly', w.repeat) + '</select></div>' +
@@ -450,7 +494,7 @@
     var off = Math.max(0, parseInt(state.off, 10) || 0), rows = [];
     state.rings.forEach(function (r) {
       rows.push({ r: r, c: sim(r, 0), label: r.name });
-      if (off) rows.push({ r: r, c: sim(r, off), label: r.name + ' – device off ' + off + ' d', alt: true });
+      if (off) rows.push({ r: r, c: sim(r, off), label: r.name + ' – off ' + off + ' d after ' + (state.offAt === 'install' ? 'install' : 'scan'), alt: true });
     });
     return rows;
   }
@@ -533,7 +577,12 @@
       if (!c.w && row.r.ar && c.eff > c.pending) p.push('<rect x="' + clip(X(c.pending)).toFixed(1) + '" y="' + (mid - 16) + '" width="' + Math.max(0, clip(X(c.eff)) - clip(X(c.pending))).toFixed(1) + '" height="32" fill="url(#auto)" opacity="0.7"/>');
       if (c.scan > pt) p.push('<line x1="' + clip(X(pt)).toFixed(1) + '" y1="' + mid + '" x2="' + clip(X(c.scan)).toFixed(1) + '" y2="' + mid + '" stroke="' + C.faint + '" stroke-width="2" stroke-dasharray="2 3"/>');
       if (c.hasDl) p.push('<rect x="' + clip(X(c.scan)).toFixed(1) + '" y="' + (mid - 10) + '" width="' + Math.max(2, clip(X(c.dlEnd)) - clip(X(c.scan))).toFixed(1) + '" height="8" rx="2" fill="' + C.blue + '"/>');
-      if (c.off) p.push('<rect x="' + clip(X(c.scan)).toFixed(1) + '" y="' + (mid + 2) + '" width="' + Math.max(1, clip(X(c.avail)) - clip(X(c.scan))).toFixed(1) + '" height="8" fill="#afb8c1"/>');
+      (c.offs || []).forEach(function (o) {
+        if (+o.e < vs || +o.s > ve) return;
+        var o1 = clip(X(o.s)), o2 = clip(X(o.e));
+        p.push('<rect x="' + o1.toFixed(1) + '" y="' + (y + RH - 9) + '" width="' + Math.max(1, o2 - o1).toFixed(1) + '" height="6" rx="1" fill="#8c959f"/>');
+        if (o2 - o1 > 70) p.push('<text x="' + (o1 + 3).toFixed(1) + '" y="' + (y + RH - 11) + '" fill="#57606a" font-size="10">device off</text>');
+      });
       if (c.grEnd > c.pending) p.push('<rect x="' + clip(X(c.pending)).toFixed(1) + '" y="' + (mid + 2) + '" width="' + Math.max(0, clip(X(c.grEnd)) - clip(X(c.pending))).toFixed(1) + '" height="8" rx="2" fill="' + C.grace + '"/>');
       var ix1 = clip(X(c.install)), ix2 = clip(X(c.pending));
       p.push('<rect x="' + ix1.toFixed(1) + '" y="' + (mid + 2) + '" width="' + Math.max(2, ix2 - ix1).toFixed(1) + '" height="8" fill="' + C.inst + '"/>');
@@ -542,7 +591,7 @@
       p.push('<circle cx="' + X(c.scan).toFixed(1) + '" cy="' + (mid - 6) + '" r="4" fill="#ffffff" stroke="' + C.blue + '" stroke-width="2"/>');
       var ex = X(c.restart), col = HOWCOL[c.how];
       p.push('<g data-t="' + c.restart.getTime() + '">' + diamond(ex, mid, col) + '<rect x="' + (ex - 10).toFixed(1) + '" y="' + (mid - 10) + '" width="20" height="20" fill="transparent"/></g>');
-      var lbl = (pxHour >= 14 ? hm(c.restart) : fmtShort(c.restart)) + HOWLBL[c.how], right = ex + 12 + lbl.length * 6.5 > W - R;
+      var lbl = (pxHour >= 14 ? hm(c.restart) : fmtShort(c.restart)) + HOWLBL[c.how] + (c.atBoot ? ' at start-up' : ''), right = ex + 12 + lbl.length * 6.5 > W - R;
       p.push('<text x="' + (right ? ex - 12 : ex + 12).toFixed(1) + '" y="' + (mid + 4) + '" text-anchor="' + (right ? 'end' : 'start') + '" fill="' + col + '" font-weight="600" stroke="#ffffff" stroke-width="3" paint-order="stroke">' + esc(lbl) + '</text>');
     });
     s.push('<g clip-path="url(#plot)">' + p.join('') + '</g>');
@@ -587,6 +636,11 @@
         if (o.s >= day) s.push('<text x="' + (x1 + 3).toFixed(1) + '" y="' + (y + DRH - 6) + '" fill="' + C.winEdge + '" font-size="10">' + hm(o.s) + '</text>');
         if (o.e <= dEnd) s.push('<text x="' + (x2 - 3).toFixed(1) + '" y="' + (y + DRH - 6) + '" text-anchor="end" fill="' + C.winEdge + '" font-size="10">' + hm(o.e) + '</text>');
       });
+      (c.offs || []).forEach(function (o) {
+        if (o.e <= day || o.s >= dEnd) return;
+        var q1 = hc(HX(o.s)), q2 = hc(HX(o.e));
+        s.push('<rect x="' + q1.toFixed(1) + '" y="' + (y + DRH - 7) + '" width="' + Math.max(1, q2 - q1).toFixed(1) + '" height="4" rx="1" fill="#8c959f"/>');
+      });
       if (c.pending > day && c.install < dEnd) {
         var ix1 = hc(HX(c.install)), ix2 = hc(HX(c.pending));
         s.push('<rect x="' + ix1.toFixed(1) + '" y="' + (mid - 1) + '" width="' + Math.max(2, ix2 - ix1).toFixed(1) + '" height="8" fill="' + C.inst + '"/>');
@@ -602,7 +656,7 @@
       }
       var rx = HX(c.restart); col = HOWCOL[c.how];
       s.push(diamond(rx, mid - 6, col));
-      lb = hm(c.restart) + (c.how === 'window' ? ' restart in window' : HOWLBL[c.how]);
+      lb = hm(c.restart) + (c.how === 'window' ? ' restart in window' : HOWLBL[c.how] + (c.atBoot ? ' at start-up' : ''));
       var right = rx + 12 + lb.length * 6.5 > W - 4;
       s.push('<text x="' + (right ? rx - 12 : rx + 12).toFixed(1) + '" y="' + (mid - 2) + '" text-anchor="' + (right ? 'end' : 'start') + '" fill="' + col + '" font-weight="600" stroke="#ffffff" stroke-width="3" paint-order="stroke">' + esc(lb) + '</text>');
     });
@@ -626,7 +680,7 @@
     leg('<path d="M 8 -7 l 7 7 l -7 7 l -7 -7 z" fill="' + C.forced + '"/>', 'Forced restart (deadline/grace)');
     if (state.rings.some(function (r) { return r.ud === false && !winById(r.win); })) leg('<path d="M 8 -7 l 7 7 l -7 7 l -7 -7 z" fill="#8c959f"/>', 'Earliest restart, not forced');
     if (state.rings.some(function (r) { return r.ar && !winById(r.win); })) leg('<rect x="0" y="-6" width="16" height="12" fill="url(#auto)"/>', 'Auto restart outside active hours (no window)');
-    if (parseInt(state.off, 10) > 0) leg('<rect x="0" y="-4" width="16" height="8" fill="#afb8c1"/>', 'Device off');
+    if (parseInt(state.off, 10) > 0 || state.wk) leg('<rect x="0" y="-3" width="16" height="6" rx="1" fill="#8c959f"/>', 'Device off');
     s.push('<text x="16" y="' + (ly + 26) + '" fill="' + C.faint + '" font-size="11">Weekends shaded. Device local time. Assumes the scan at the set time on the offer day. Built with the MDDMI ' + (MODE === 'rings' ? 'update ring' : 'maintenance window') + ' planner.</text>');
     var H = ly + 40;
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="12">' +
@@ -638,7 +692,7 @@
     var off = Math.max(0, parseInt(state.off, 10) || 0);
     return state.rings.map(function (r) {
       var c = sim(r, 0), o = off ? sim(r, off) : null, w = c.w;
-      function how(x) { return x.how === 'window' ? 'in window' : x.how === 'auto' ? 'not forced (no deadline)' : x.how === 'blocked' ? 'waits (no window ahead)' : 'forced (' + (x.byGrace ? 'grace' : 'deadline') + ')'; }
+      function how(x) { return x.how === 'window' ? 'in window' : x.how === 'auto' ? 'not forced (no deadline)' : x.how === 'blocked' ? 'waits (no window ahead)' : 'forced (' + (x.byGrace ? 'grace' : 'deadline') + ')' + (x.atBoot ? ' at start-up' : ''); }
       return {
         Ring: r.name, 'Deferral / deadline / grace': r.ud === false ? r.qd + ' / no deadline' : r.qd + ' / ' + r.dl + ' / ' + r.gr,
         'Feature deferral / deadline': (r.fd === undefined ? 0 : r.fd) + ' / ' + (r.ud === false ? '–' : (r.fdl === undefined ? 2 : r.fdl)),
@@ -654,7 +708,7 @@
   function renderTable() {
     var rows = tableRows(), off = parseInt(state.off, 10) > 0;
     var cols = Object.keys(rows[0] || {}).filter(function (k) { return (off || k !== 'Device off') && (MODE === 'mw' ? k !== '7-day check' : (k !== 'Maintenance window' && k !== 'Update action' && k !== 'Restart by day 7')); });
-    $('result').innerHTML = '<thead><tr>' + cols.map(function (k) { return '<th>' + esc(k === 'Device off' ? 'Restart, device off ' + state.off + ' d' : k) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    $('result').innerHTML = '<thead><tr>' + cols.map(function (k) { return '<th>' + esc(k === 'Device off' ? 'Restart, off ' + state.off + ' d after ' + (state.offAt === 'install' ? 'install' : 'scan') : k) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       rows.map(function (r) { return '<tr>' + cols.map(function (k) {
         var v = r[k], cls = (k === 'How' && MODE === 'mw') ? (v === 'in window' ? ' class="pass"' : ' class="fail"') : k === '7-day check' && v !== '–' ? (String(v).indexOf('OK') === 0 ? ' class="pass"' : ' class="fail"') : '';
         return '<td' + cls + '>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody>';
@@ -683,6 +737,7 @@
     var m = state.month || (now.getFullYear() + '-' + pad(now.getMonth() + 1));
     state.month = m; $('month').value = m;
     $('scan').value = state.scan || '10:00'; $('inst').value = state.inst; $('off').value = state.off;
+    $('offAt').value = state.offAt || 'scan'; $('wk').checked = !!state.wk; $('wkFrom').value = state.wkFrom || '12:00'; $('wkTo').value = state.wkTo || '07:30';
     state.wins.forEach(function (w) { if (!w.start) w.start = isoDate(patchTuesday()); });
   }
   function renderAll() { fillGlobals(); renderScn(); renderWins(); renderRings(); update(); }
@@ -707,6 +762,10 @@
     custom(); update();
   }
   $('wins').addEventListener('click', function (e) {
+    if (e.target.dataset.wring !== undefined) {
+      var wr = state.wins[+e.target.dataset.wring];
+      state.rings.push(ring(wr.name, 0, 7, 2, wr.id)); custom(); renderWins(); renderRings(); update(); return;
+    }
     if (e.target.dataset.wdel === undefined) return;
     var w = state.wins.splice(+e.target.dataset.wdel, 1)[0];
     state.rings.forEach(function (r) { if (r.win === w.id) r.win = ''; });
@@ -723,6 +782,7 @@
   function onRing(e) {
     var t = e.target, i = t.dataset.i, k = t.dataset.k; if (i === undefined || !k) return;
     state.rings[+i][k] = (k === 'ar' || k === 'ud') ? t.value === '1' : t.value;
+    if (k === 'win' || (k === 'name' && e.type === 'change')) renderWins();
     custom(); update();
   }
   $('rings').addEventListener('click', function (e) {
@@ -733,7 +793,8 @@
     state.rings.push(ring('Ring ' + (state.rings.length + 1), 0, MODE === 'rings' ? 1 : 3, MODE === 'rings' ? 2 : 1, state.wins[0] ? state.wins[0].id : '')); custom(); renderRings(); update();
   });
   $('month').addEventListener('change', function () { state.month = $('month').value; view = null; update(); });
-  ['scan', 'inst', 'off'].forEach(function (id) {
+  $('wk').addEventListener('change', function () { state.wk = $('wk').checked; custom(); update(); });
+  ['scan', 'inst', 'off', 'offAt', 'wkFrom', 'wkTo'].forEach(function (id) {
     function h() { state[id] = $(id).value; custom(); update(); }
     $(id).addEventListener('input', h); $(id).addEventListener('change', h);
   });
