@@ -18,6 +18,7 @@ Web pages that write a rule or a plan for you. They sign in nowhere and send not
 |---|---|---|
 | [Dynamic group rule builder](https://happelm.github.io/MDDMI/Toolbox/Builders/dynamic-group-builder.html) | Click together the membership rule for a dynamic device group, including what the Entra rule builder can't do (Autopilot IDs with `-any`, `-not`, brackets, more than five expressions). Optional PowerShell script that creates the group. | 1.4, 3.4 |
 | [Update ring planner](https://happelm.github.io/MDDMI/Toolbox/Builders/update-ring-planner.html) | Plan update rings and see on a timeline when each ring gets the monthly update and when the restart is forced. Download the timeline as PNG or SVG. | 3.3 |
+| [Maintenance window planner](https://happelm.github.io/MDDMI/Toolbox/Builders/maintenance-window-planner.html) | Update rings combined with maintenance windows: see when each ring installs and restarts – inside the window or forced outside it by the deadline – with a zoom on the restart day and ready-made scenarios. Download as PNG or SVG. | 3.3 |
 | [Shortcut builder](https://happelm.github.io/MDDMI/Toolbox/Builders/shortcut-builder.html) | Desktop and Start menu shortcuts (web links, Edge app windows, programs, network shares) with embedded icons, as a remediation that puts them back or as a Win32 app with install, uninstall and detection scripts. | 3.1, 3.2 |
 
 ## Run a script
