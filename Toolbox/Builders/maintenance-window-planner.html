@@ -11,8 +11,8 @@ title: 'Maintenance window planner'
 <blockquote><p><strong>Draft:</strong> This tool is new and has not been tested in class yet. The behavior is modeled from Microsoft Learn and community
 lab results – check it against a real device before you promise a restart time.</p></blockquote>
 
-<p>Combine update rings with Windows <strong>maintenance windows</strong> and see on a timeline when each ring installs the monthly quality update
-and when the device restarts: inside the window, or forced outside it by an expired deadline. Zoom in with the mouse wheel; the optional day view lines up install and restart days of all rings on one 24-hour axis. Month, windows and rings sit in the <strong>Parameters</strong> panel on the right.
+<p>Combine update rings with Windows <strong>maintenance windows</strong> and see on a timeline when each device group installs the monthly quality update
+and when the device restarts: inside the window, or forced outside it by an expired deadline. Zoom in with the mouse wheel; the optional day view lines up install and restart days of all rings on one 24-hour axis. Month, windows and device groups sit in the <strong>Parameters</strong> panel on the right.
 The page signs in nowhere and sends nothing: everything stays in your browser.</p>
 
 <p><strong>Use case:</strong> kiosks, shop floor, medical and other userless or critical devices – the devices Microsoft built maintenance windows for.
@@ -27,6 +27,8 @@ For devices with users (information workers) use the <a href="update-ring-planne
 <fieldset>
   <legend>How the page calculates</legend>
   <ul>
+    <li>Each row under <strong>Device groups</strong> is one group of devices: the update ring it receives and the maintenance window assigned to it.
+      In Intune the ring and the window are separate policies with their own assignments; you don't pick the window inside the ring.</li>
     <li>Day 0 is <strong>Patch Tuesday</strong>. The ring offers the update after the <strong>quality deferral</strong>; the device scans on that day at the set time.
       Deferral and window stack: the window only counts once the update is offered. A 7-day deferral misses the Saturday right after Patch Tuesday.</li>
     <li><strong>Update action</strong> decides what waits for the window. <em>Download, install and restart</em> and <em>Install and restart</em>: the install
@@ -37,8 +39,8 @@ For devices with users (information workers) use the <a href="update-ring-planne
       If no window comes before the deadline, the device installs at the deadline; if no window comes before the effective deadline, the restart is
       forced outside the window (red diamond). Learn example: Saturday window, 3-day deadline → install and restart on Friday.
       With a 7-day deadline the Saturday window is used.</li>
-    <li>Rings without a window behave as in the update ring planner: forced restart at the effective deadline, with auto restart outside active hours
-      before (hatched) when <strong>Auto reboot before deadline</strong> is Yes. For rings with a window the page draws no hatch: Windows keeps
+    <li>Device groups without a window behave as in the update ring planner: forced restart at the effective deadline, with auto restart outside active hours
+      before (hatched) when <strong>Auto reboot before deadline</strong> is Yes. For groups with a window the page draws no hatch: Windows keeps
       restarts in the window (VERIFY: whether "Auto reboot before deadline" changes anything while a window applies).</li>
     <li>Other events can still act outside the window: expedited quality updates, expired deadlines and grace periods, device provisioning,
       minor-impact updates. Users can always install and restart manually. Active hours don't add a second window.</li>
@@ -52,7 +54,7 @@ For devices with users (information workers) use the <a href="update-ring-planne
     <li><strong>Windows or deadlines?</strong> Microsoft generally recommends one or the other: both together don't break the update process, but make it
       harder to tell when actions happen. Learn's own examples still combine them, and most tenants already have rings with deadlines.
       Maintenance windows target userless and critical devices (kiosks, medical and manufacturing equipment); for devices with users Learn points to
-      the default experience or compliance deadlines. <strong>Use deadline settings = No</strong> shows a window-only ring: nothing forces the update,
+      the default experience or compliance deadlines. <strong>Use deadline settings = No</strong> shows a window-only device group: nothing forces the update,
       a device that misses the window waits for the next one. If you keep a deadline, make it longer than the gap between two windows.</li>
     <li><strong>Device off</strong> (after the scan, after the install, or every weekend): a device that is off can't scan, install or restart and misses
       windows. If the effective deadline passes while it's off, the page forces the restart 15 minutes after start (VERIFY: exact delay).

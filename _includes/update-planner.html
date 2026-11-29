@@ -163,11 +163,13 @@
 </fieldset>
 
 <fieldset>
-  <legend>Rings</legend>
+  <legend id="ringsLeg">Rings</legend>
+  <p class="hint" id="grpHint" hidden>Each row is a device group: the update ring settings it receives and the maintenance window assigned to it.
+    In Intune, ring and window are separate policies, each assigned to groups on its own – the window is not a setting of the ring.</p>
   <div class="tablewrap">
   <table class="rings">
-    <thead><tr><th>Ring name</th><th>Quality deferral (days)</th><th>Quality deadline (days)</th><th>Grace period (days)</th>
-      <th>Feature deferral (days)</th><th>Feature deadline (days)</th><th>Use deadline settings</th><th>Auto reboot before deadline</th><th>Maintenance window</th><th></th></tr></thead>
+    <thead><tr><th id="thName">Ring name</th><th>Quality deferral (days)</th><th>Quality deadline (days)</th><th>Grace period (days)</th>
+      <th>Feature deferral (days)</th><th>Feature deadline (days)</th><th>Use deadline settings</th><th>Auto reboot before deadline</th><th>Maintenance window assigned</th><th></th></tr></thead>
     <tbody id="rings"></tbody>
   </table>
   </div>
@@ -178,7 +180,7 @@
 </div>
 <script>
 (function () {
-  var MODE = window.PLANNER_MODE === 'rings' ? 'rings' : 'mw', KEY = MODE === 'rings' ? 'mddmi.urp2' : 'mddmi.mwp';
+  var MODE = window.PLANNER_MODE === 'rings' ? 'rings' : 'mw', ROW = MODE === 'mw' ? 'device group' : 'ring', KEY = MODE === 'rings' ? 'mddmi.urp2' : 'mddmi.mwp';
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -402,7 +404,7 @@
       var users = state.rings.filter(function (r) { return r.win === w.id; }).map(function (r) { return r.name; });
       var h = '<div class="item"><h3><span>Window ' + (i + 1) + '</span><button type="button" class="small" data-wdel="' + i + '">Remove</button></h3>' +
         (users.length ? '<p class="used">Used by: ' + esc(users.join(', ')) + '</p>'
-          : '<p class="unused">Not used by any ring, so the timeline doesn\'t show it. A device gets one maintenance window: pick it for a ring under Rings, or <button type="button" class="small" data-wring="' + i + '">Add a ring with this window</button></p>') +
+          : '<p class="unused">Not assigned to any device group, so the timeline doesn\'t show it. A device gets one maintenance window: assign it to a group under Device groups, or <button type="button" class="small" data-wring="' + i + '">Add a device group with this window</button></p>') +
         '<div class="row">' +
         '<div><label>Name</label><input type="text" data-w="' + i + '" data-k="name" value="' + esc(w.name) + '"></div>' +
         '<div><label>Update action</label><select data-w="' + i + '" data-k="action">' + opt(1, ACT[1], w.action) + opt(2, ACT[2], w.action) + opt(3, ACT[3], w.action) + '</select></div>' +
@@ -429,7 +431,7 @@
         }).join('') + '</div>';
       }
       return h + '</div>';
-    }).join('') || '<p class="hint">No window. Rings behave as without maintenance windows.</p>';
+    }).join('') || '<p class="hint">No window. Device groups behave as without maintenance windows.</p>';
   }
 
   function renderRings() {
@@ -438,18 +440,18 @@
         return '<td data-l="' + l + '"><input type="number" min="0" max="' + max + '" data-i="' + i + '" data-k="' + k + '" value="' + esc(r[k]) + '" aria-label="' + esc(r.name + ' ' + l) + '"></td>';
       }
       var wsel = '<option value="">None</option>' + state.wins.map(function (w) { return '<option value="' + esc(w.id) + '"' + (r.win === w.id ? ' selected' : '') + '>' + esc(w.name) + '</option>'; }).join('');
-      return '<tr><td class="name" data-l="Ring name"><input type="text" data-i="' + i + '" data-k="name" value="' + esc(r.name) + '" aria-label="Ring name"></td>' +
+      return '<tr><td class="name" data-l="' + (MODE === 'mw' ? 'Device group' : 'Ring name') + '"><input type="text" data-i="' + i + '" data-k="name" value="' + esc(r.name) + '" aria-label="' + (MODE === 'mw' ? 'Device group' : 'Ring name') + '"></td>' +
         num('qd', 'Quality deferral', 30) + num('dl', 'Quality deadline', 30) + num('gr', 'Grace period', 7) + num('fd', 'Feature deferral', 365) + num('fdl', 'Feature deadline', 30) +
         '<td data-l="Use deadline settings"><select data-i="' + i + '" data-k="ud"><option value="1"' + (r.ud !== false ? ' selected' : '') + '>Yes</option><option value="0"' + (r.ud !== false ? '' : ' selected') + '>No</option></select></td>' +
         '<td data-l="Auto reboot before deadline"><select data-i="' + i + '" data-k="ar"><option value="1"' + (r.ar ? ' selected' : '') + '>Yes</option><option value="0"' + (r.ar ? '' : ' selected') + '>No</option></select></td>' +
-        (MODE === 'mw' ? '<td data-l="Maintenance window"><select data-i="' + i + '" data-k="win">' + wsel + '</select></td>' : '') +
+        (MODE === 'mw' ? '<td data-l="Maintenance window assigned"><select data-i="' + i + '" data-k="win">' + wsel + '</select></td>' : '') +
         '<td data-l=""><button type="button" class="small" data-del="' + i + '">Remove</button></td></tr>';
     }).join('');
   }
 
   function validate() {
     var errs = [], warns = [];
-    if (!state.rings.length) errs.push('Add at least one ring.');
+    if (!state.rings.length) errs.push('Add at least one ' + ROW + '.');
     if (!(parseFloat(state.inst) > 0)) errs.push('Install time must be more than 0 hours.');
     state.wins.forEach(function (w, i) {
       var n = (w.name || 'Window ' + (i + 1)) + ': ';
@@ -485,7 +487,7 @@
       if (r.ud === false && !winById(r.win)) warns.push(r.name + ': no deadline and no window – nothing forces the update. The page shows the earliest restart; Windows picks a time outside active hours.');
     });
     if (state.rings.some(function (r) { return r.ud !== false && winById(r.win); }))
-      warns.push('Rings with a window and a deadline: Microsoft recommends one or the other. Both together work – an expired deadline wins – but make it harder to predict the restart.');
+      warns.push('Device groups with a window and a deadline: Microsoft recommends one or the other. Both together work – an expired deadline wins – but make it harder to predict the restart.');
     return { errs: errs, warns: warns };
   }
 
@@ -694,7 +696,7 @@
       var c = sim(r, 0), o = off ? sim(r, off) : null, w = c.w;
       function how(x) { return x.how === 'window' ? 'in window' : x.how === 'auto' ? 'not forced (no deadline)' : x.how === 'blocked' ? 'waits (no window ahead)' : 'forced (' + (x.byGrace ? 'grace' : 'deadline') + ')' + (x.atBoot ? ' at start-up' : ''); }
       return {
-        Ring: r.name, 'Deferral / deadline / grace': r.ud === false ? r.qd + ' / no deadline' : r.qd + ' / ' + r.dl + ' / ' + r.gr,
+        [MODE === 'mw' ? 'Device group' : 'Ring']: r.name, 'Deferral / deadline / grace': r.ud === false ? r.qd + ' / no deadline' : r.qd + ' / ' + r.dl + ' / ' + r.gr,
         'Feature deferral / deadline': (r.fd === undefined ? 0 : r.fd) + ' / ' + (r.ud === false ? '–' : (r.fdl === undefined ? 2 : r.fdl)),
         'Maintenance window': w ? w.name : 'none', 'Update action': w ? ACT[w.action] : '',
         'Offered': fmt(c.scan), 'Install starts': fmt(c.install) + (c.installHow === 'deadline' ? ' (deadline)' : ''),
@@ -790,7 +792,7 @@
     state.rings.splice(+e.target.dataset.del, 1); custom(); renderRings(); update();
   });
   $('addRing').addEventListener('click', function () {
-    state.rings.push(ring('Ring ' + (state.rings.length + 1), 0, MODE === 'rings' ? 1 : 3, MODE === 'rings' ? 2 : 1, state.wins[0] ? state.wins[0].id : '')); custom(); renderRings(); update();
+    state.rings.push(ring((MODE === 'mw' ? 'Group ' : 'Ring ') + (state.rings.length + 1), 0, MODE === 'rings' ? 1 : 3, MODE === 'rings' ? 2 : 1, state.wins[0] ? state.wins[0].id : '')); custom(); renderRings(); update();
   });
   $('month').addEventListener('change', function () { state.month = $('month').value; view = null; update(); });
   $('wk').addEventListener('change', function () { state.wk = $('wk').checked; custom(); update(); });
@@ -904,6 +906,7 @@
   $('bClose').addEventListener('click', function () { setBlade(false); });
 
   if (MODE === 'rings') $('winBox').style.display = 'none';
+  else { $('ringsLeg').textContent = 'Device groups'; $('thName').textContent = 'Device group'; $('grpHint').hidden = false; $('addRing').textContent = 'Add device group'; }
   renderAll();
 })();
 
