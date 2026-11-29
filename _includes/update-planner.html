@@ -315,6 +315,7 @@
     function mod(a, b) { return ((a % b) + b) % b; }
     if (w.repeat === 'none') { push(sd); return res; }
     for (var d = midnight(addDays(from, -1)); d <= to; d = addDays(d, 1)) {
+      if (d < midnight(sd)) continue; // a recurring window starts on its start date
       var ok = false;
       if (w.repeat === 'daily') ok = mod(Math.round((d - sd) / DAY), n) === 0;
       else if (w.repeat === 'weekly') {
