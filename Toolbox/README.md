@@ -18,6 +18,7 @@ Web pages that write a rule or a script for you. They sign in nowhere and send n
 |---|---|---|
 | [Dynamic group rule builder](https://happelm.github.io/MDDMI/Toolbox/Builders/dynamic-group-builder.html) | Click together the membership rule for a dynamic device group, including what the Entra rule builder can't do (Autopilot IDs with `-any`, `-not`, brackets, more than five expressions). Optional PowerShell script that creates the group. | 1.4, 3.4 |
 | [Shortcut builder](https://happelm.github.io/MDDMI/Toolbox/Builders/shortcut-builder.html) | Desktop and Start menu shortcuts (web links, Edge app windows, programs, network shares) with embedded icons, as a remediation that puts them back or as a Win32 app with install, uninstall and detection scripts. | 3.1, 3.2 |
+| [Autopilot device name builder](https://happelm.github.io/MDDMI/Toolbox/Builders/autopilot-device-name-builder.html) | Own device names per serial number (template with counter or serial, or names from a list), checked against the Windows rules, written to the Autopilot device records by a Graph script with dry run. | 3.4 |
 
 ## Planners
 

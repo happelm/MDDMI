@@ -9,7 +9,7 @@ Lab instructions for the five-day MDDMI workshop: three days Windows, one day An
 
 **Toolbox:** three read-only PowerShell scripts for what the Intune admin center can't show you – policy documentation, Intune vs. Entra device comparison, assignments per group – [open the Toolbox](https://github.com/happelm/MDDMI/tree/main/Toolbox)
 
-**Builders** (draft) – web pages that write the rule or script for you, no sign-in: [Dynamic group rule builder](Toolbox/Builders/dynamic-group-builder.html) · [Shortcut builder](Toolbox/Builders/shortcut-builder.html)
+**Builders** (draft) – web pages that write the rule or script for you, no sign-in: [Dynamic group rule builder](Toolbox/Builders/dynamic-group-builder.html) · [Shortcut builder](Toolbox/Builders/shortcut-builder.html) · [Autopilot device name builder](Toolbox/Builders/autopilot-device-name-builder.html)
 
 **Planners** (draft) – plan update rings and maintenance windows on a timeline, no sign-in: [Update ring planner](Toolbox/Builders/update-ring-planner.html) · [Maintenance window planner](Toolbox/Builders/maintenance-window-planner.html)
 

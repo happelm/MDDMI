@@ -84,6 +84,8 @@
         {% if dgb %}<li><a href="{{ dgb.url | relative_url }}"{% if dgb.url == page.url %} class="active"{% endif %}>Dynamic group rule builder</a></li>{% endif %}
         {% assign scb = site.pages | where_exp: "p", "p.path == 'Toolbox/Builders/shortcut-builder.html'" | first %}
         {% if scb %}<li><a href="{{ scb.url | relative_url }}"{% if scb.url == page.url %} class="active"{% endif %}>Shortcut builder</a></li>{% endif %}
+        {% assign anb = site.pages | where_exp: "p", "p.path == 'Toolbox/Builders/autopilot-device-name-builder.html'" | first %}
+        {% if anb %}<li><a href="{{ anb.url | relative_url }}"{% if anb.url == page.url %} class="active"{% endif %}>Autopilot device name builder</a></li>{% endif %}
       </ul>
       <h4>Planners</h4>
       <ul>

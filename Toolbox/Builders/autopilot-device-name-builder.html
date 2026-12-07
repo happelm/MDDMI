@@ -1,0 +1,346 @@
+---
+layout: default
+title: 'Autopilot device name builder'
+---
+
+{% raw %}
+<style>
+  .anb fieldset { border: 1px solid #d0d7de; border-radius: 6px; padding: 12px 16px 16px; margin: 0 0 20px; min-width: 0; }
+  .anb legend { font-weight: 600; padding: 0 6px; }
+  .anb label { display: block; font-weight: 600; font-size: 14px; margin: 10px 0 4px; }
+  .anb .hint { font-weight: 400; color: #57606a; font-size: 13px; }
+  .anb input[type=text], .anb input[type=number] { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px;
+    padding: 5px 8px; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; }
+  .anb textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px;
+    padding: 6px 8px; border: 1px solid #d0d7de; border-radius: 6px; min-height: 150px; }
+  .anb textarea.out { font-size: 12px; min-height: 260px; background: #f6f8fa; }
+  .anb .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 16px; }
+  .anb .inline label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; margin: 4px 16px 4px 0; }
+  .anb button { font: inherit; font-size: 14px; padding: 5px 14px; border: 1px solid #d0d7de; border-radius: 6px; background: #f6f8fa; cursor: pointer; }
+  .anb button.primary { background: #0078d4; border-color: #0078d4; color: #fff; }
+  .anb button:hover { filter: brightness(0.96); }
+  .anb .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+  .anb .errors { color: #cf222e; font-size: 14px; margin: 8px 0; padding-left: 20px; }
+  .anb .warns { color: #9a6700; font-size: 14px; margin: 8px 0; padding-left: 20px; }
+  .anb .tablewrap { overflow-x: auto; }
+  .anb table.res { width: 100%; border-collapse: collapse; display: table; font-size: 14px; }
+  .anb table.res th, .anb table.res td { padding: 4px 8px; border-bottom: 1px solid #eaeef2; text-align: left; }
+  .anb table.res td.name { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+  .anb table.res tr.bad td { background: #fff5f5; }
+  .anb table.res td.ok { color: #1a7f37; }
+  .anb table.res td.err { color: #cf222e; }
+  .anb .tokens code { white-space: nowrap; }
+  .anb .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .anb .tabs button.on { background: #0078d4; border-color: #0078d4; color: #fff; }
+</style>
+
+<h1>Autopilot device name builder</h1>
+
+<blockquote><p><strong>Draft:</strong> This tool is new and has not been tested in class yet.</p></blockquote>
+
+<p>Give every Windows Autopilot device its own name before it is deployed. Paste serial numbers (or the hardware hash CSV), set a naming rule or
+take names from your list, check the names against the Windows rules, and download a PowerShell script that writes the names to the Autopilot
+device records through Microsoft Graph. The device gets the name during the Autopilot deployment, so there is no rename and no extra restart later.
+The page signs in nowhere and sends nothing: everything stays in your browser.</p>
+
+<div class="anb" id="anb">
+
+<fieldset>
+  <legend>1. Devices</legend>
+  <label for="src">Serial numbers <span class="hint">one per line. Optional second column with a fixed name (separated by comma, semicolon or tab, for example copied from Excel).
+    The hardware hash CSV from <code>Get-WindowsAutopilotInfo</code> works too: the page takes the column <code>Device Serial Number</code>.</span></label>
+  <textarea id="src" spellcheck="false"></textarea>
+  <div class="actions">
+    <label class="hint" style="margin:0;font-weight:400">Or load a file: <input type="file" id="file" accept=".csv,.txt"></label>
+    <button type="button" id="sample">Load example</button>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>2. Naming rule</legend>
+  <div class="row">
+    <div><label for="tpl">Name template <span class="hint">for rows without a fixed name</span></label><input type="text" id="tpl" value="VIE-NB-%NUM:3%"></div>
+    <div><label for="start">Counter starts at</label><input type="number" id="start" min="0" value="1"></div>
+  </div>
+  <p class="hint tokens">Tokens: <code>%NUM:3%</code> counter with 3 digits (001, 002 …), <code>%SERIAL%</code> full serial number,
+    <code>%SERIAL:6%</code> last 6 characters of the serial number. Everything else is taken as it is.</p>
+  <div class="inline">
+    <label><input type="checkbox" id="upper" checked> Upper case</label>
+    <label><input type="checkbox" id="fixedWin" checked> Fixed names from the list win over the template</label>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>3. Names</legend>
+  <ul class="errors" id="errors"></ul>
+  <ul class="warns" id="warns"></ul>
+  <div class="tablewrap"><table class="res" id="res"></table></div>
+</fieldset>
+
+<fieldset>
+  <legend>4. Write the names to Autopilot</legend>
+  <div class="tabs" id="tabs">
+    <button type="button" data-t="ps" class="on">PowerShell script</button>
+    <button type="button" data-t="graph">Graph Explorer (one device)</button>
+    <button type="button" data-t="csv">CSV</button>
+  </div>
+  <p class="hint" id="outHint"></p>
+  <textarea class="out" id="out" readonly spellcheck="false"></textarea>
+  <div class="actions">
+    <button type="button" class="primary" id="dl">Download</button>
+    <button type="button" id="copy">Copy</button>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>How it works</legend>
+  <ul>
+    <li>Each Windows Autopilot device record has a <strong>Device name</strong>: Intune admin center → Devices → Windows → Enrollment →
+      Windows Autopilot → Devices → select a device. The script sets the same property through Microsoft Graph
+      (<code>updateDeviceProperties</code>, property <code>displayName</code>, permission <code>DeviceManagementServiceConfig.ReadWrite.All</code>).</li>
+    <li>The name is applied during the Autopilot deployment for <strong>Microsoft Entra joined</strong> devices (user-driven, self-deploying, pre-provisioning).
+      Microsoft Entra hybrid joined deployments ignore it: the name comes from the prefix in the Domain Join profile.
+      VERIFY: precedence over the name template in the deployment profile.</li>
+    <li>Windows rules for the name: 15 characters or less, letters, numbers and hyphens, not only numbers, no spaces. The page also flags duplicate names
+      and serial numbers. It can't see names already used in your tenant – the script warns when another Autopilot device already has the name.</li>
+    <li>The script runs as a dry run by default and only lists what it would change. Run it with <code>-Apply</code> to write the names.
+      Serial numbers not registered in Autopilot are reported, not created. Register the devices first (hardware hash import or OEM/partner).</li>
+    <li>The deployment profile name template only knows <code>%SERIAL%</code> and <code>%RAND:x%</code>. Use this page when the name must follow your own scheme
+      (site, device type, counter) or come from an asset list.</li>
+    <li>Already deployed devices: rename them in Intune (device → Properties → Edit, or Bulk Device Actions) – not supported for hybrid joined devices.</li>
+  </ul>
+  <p class="hint">Sources: Microsoft Learn – <a href="https://learn.microsoft.com/autopilot/add-devices#edit-windows-autopilot-device-attributes">Edit Windows Autopilot device attributes</a>,
+    <a href="https://learn.microsoft.com/graph/api/intune-enrollment-windowsautopilotdeviceidentity-updatedeviceproperties?view=graph-rest-1.0">updateDeviceProperties action</a>,
+    <a href="https://learn.microsoft.com/troubleshoot/mem/intune/device-enrollment/troubleshoot-windows-enrollment-errors#an-error-occurred-while-creating-autopilot-profile">Device name template requirements</a>,
+    <a href="https://learn.microsoft.com/intune/device-management/inventory-and-status/rename-device">Rename a device in Intune</a>.</p>
+</fieldset>
+
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'mddmi.anb', tab = 'ps', rows = [];
+  var SAMPLE = 'Device Serial Number,Windows Product ID,Hardware Hash,Group Tag,Assigned User\n' +
+    '5CG1234ABC,,T0FhAQEAHAAAAAoAHgZhSgAACgCSBmFK...,,\n5CG1234ABD,,T0FhAQEAHAAAAAoAHgZhSgAACgCSBmFK...,,\n' +
+    'PF3XK2LM,,T0FhAQEAHAAAAAoAHgZhSgAACgCSBmFK...,,\n';
+
+  function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ src: $('src').value, tpl: $('tpl').value, start: $('start').value, upper: $('upper').checked, fixedWin: $('fixedWin').checked })); } catch (e) { }
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function psq(s) { return "'" + String(s).replace(/'/g, "''") + "'"; }
+
+  // ---------- parse ----------
+  function splitLine(l) { return l.split(/\t|;|,/).map(function (x) { return x.trim().replace(/^"|"$/g, ''); }); }
+  function parse(text) {
+    var lines = text.split(/\r?\n/).filter(function (l) { return l.trim() !== ''; }), out = [], col = 0, nameCol = 1, hash = false;
+    if (lines.length) {
+      var h = splitLine(lines[0]).map(function (x) { return x.toLowerCase(); });
+      var si = h.indexOf('device serial number');
+      if (si < 0) si = h.indexOf('serial number'); if (si < 0) si = h.indexOf('serialnumber'); if (si < 0) si = h.indexOf('serial');
+      if (si >= 0) {
+        col = si; lines.shift();
+        hash = h.indexOf('hardware hash') >= 0;
+        var ni = h.indexOf('device name'); if (ni < 0) ni = h.indexOf('name'); if (ni < 0) ni = h.indexOf('displayname');
+        nameCol = hash ? (ni >= 0 ? ni : -1) : (ni >= 0 ? ni : (si === 0 ? 1 : -1));
+      }
+    }
+    lines.forEach(function (l, i) {
+      var c = splitLine(l), s = (c[col] || '').trim();
+      if (!s) return;
+      out.push({ serial: s, fixed: nameCol >= 0 ? (c[nameCol] || '').trim() : '', line: i + 1 });
+    });
+    return out;
+  }
+
+  // ---------- names ----------
+  function applyTpl(tpl, serial, n) {
+    return tpl.replace(/%NUM:(\d+)%/gi, function (m, d) { var s = String(n); while (s.length < +d) s = '0' + s; return s; })
+      .replace(/%NUM%/gi, String(n))
+      .replace(/%SERIAL:(\d+)%/gi, function (m, d) { return serial.slice(-(+d)); })
+      .replace(/%SERIAL%/gi, serial);
+  }
+  function check(name) {
+    var e = [];
+    if (!name) e.push('empty');
+    else {
+      if (name.length > 15) e.push(name.length + ' characters (max 15)');
+      if (/\s/.test(name)) e.push('contains a space');
+      if (/[^A-Za-z0-9\-\s]/.test(name)) e.push('only letters, numbers and hyphens');
+      if (/^[0-9]+$/.test(name)) e.push('only numbers');
+    }
+    return e;
+  }
+  function build() {
+    var list = parse($('src').value), tpl = $('tpl').value.trim(), n = parseInt($('start').value, 10), up = $('upper').checked, fw = $('fixedWin').checked;
+    if (isNaN(n) || n < 0) n = 1;
+    var errs = [], warns = [], seenS = {}, seenN = {};
+    rows = list.map(function (d) {
+      var useFixed = d.fixed && fw, name = useFixed ? d.fixed : applyTpl(tpl, d.serial, n);
+      if (!useFixed) n++;
+      if (up) name = name.toUpperCase();
+      return { serial: d.serial, name: name, src: useFixed ? 'list' : 'template', errs: check(name) };
+    });
+    rows.forEach(function (r) {
+      var s = r.serial.toUpperCase(), k = r.name.toUpperCase();
+      if (seenS[s]) r.errs.push('serial number twice in the list'); seenS[s] = true;
+      if (seenN[k]) r.errs.push('name used twice'); seenN[k] = true;
+    });
+    if (!list.length) errs.push('Paste at least one serial number.');
+    if (!/%NUM|%SERIAL/i.test(tpl) && rows.some(function (r) { return r.src === 'template'; }) && rows.length > 1)
+      errs.push('The template has no %NUM% or %SERIAL% token, so every device gets the same name.');
+    var bad = rows.filter(function (r) { return r.errs.length; }).length;
+    if (bad) errs.push(bad + ' of ' + rows.length + ' names break a rule. Fix them before you run the script.');
+    if (/%SERIAL%/i.test(tpl) && rows.some(function (r) { return r.src === 'template' && r.name.length > 15; }))
+      warns.push('Serial numbers are often longer than 15 characters with a prefix. Use %SERIAL:n% to take only the last n characters.');
+    if (/%RAND/i.test(tpl)) warns.push('%RAND:x% only works in the deployment profile name template. This page has no random token: use %NUM% or %SERIAL%.');
+    return { errs: errs, warns: warns, ok: !bad && list.length > 0 };
+  }
+
+  // ---------- outputs ----------
+  function ps() {
+    var ok = rows.filter(function (r) { return !r.errs.length; });
+    var map = ok.map(function (r) { return '    ' + psq(r.serial) + ' = ' + psq(r.name); }).join('\n');
+    return [
+      '<#',
+      '.SYNOPSIS',
+      '    Sets the device name of Windows Autopilot devices by serial number (Microsoft Graph, updateDeviceProperties).',
+      '.DESCRIPTION',
+      '    Built with the MDDMI Autopilot device name builder. Dry run by default: lists the changes only.',
+      '    Run with -Apply to write the names. Needs DeviceManagementServiceConfig.ReadWrite.All.',
+      '    The name is applied during the Autopilot deployment of Microsoft Entra joined devices; hybrid join ignores it.',
+      '.EXAMPLE',
+      '    PowerShell.exe -ExecutionPolicy Bypass -File .\\Set-AutopilotDeviceName.ps1',
+      '    PowerShell.exe -ExecutionPolicy Bypass -File .\\Set-AutopilotDeviceName.ps1 -Apply',
+      '#>',
+      'param([switch]$Apply)',
+      '',
+      '$Names = [ordered]@{',
+      map,
+      '}',
+      '',
+      'if (-not (Get-Module -ListAvailable Microsoft.Graph.Authentication)) {',
+      '    Install-Module Microsoft.Graph.Authentication -Scope CurrentUser -Force',
+      '}',
+      'Import-Module Microsoft.Graph.Authentication',
+      '$scope = if ($Apply) { \'DeviceManagementServiceConfig.ReadWrite.All\' } else { \'DeviceManagementServiceConfig.Read.All\' }',
+      'Connect-MgGraph -Scopes $scope -NoWelcome',
+      '',
+      '# Read all Autopilot devices (paged) and index them by serial number. No $select: the endpoint answers it with error 500.',
+      '$all = @()',
+      '$uri = \'https://graph.microsoft.com/v1.0/deviceManagement/windowsAutopilotDeviceIdentities\'',
+      'while ($uri) {',
+      '    $page = Invoke-MgGraphRequest -Method GET -Uri $uri',
+      '    $all += $page.value',
+      '    $uri = $page.\'@odata.nextLink\'',
+      '}',
+      '$bySerial = @{}',
+      'foreach ($d in $all) { if ($d.serialNumber) { $bySerial[$d.serialNumber.Trim().ToUpper()] = $d } }',
+      'Write-Host ("{0} Autopilot devices in the tenant" -f $all.Count)',
+      '',
+      '$result = foreach ($serial in $Names.Keys) {',
+      '    $name = $Names[$serial]',
+      '    $dev = $bySerial[$serial.Trim().ToUpper()]',
+      '    $status = \'\'',
+      '    if (-not $dev) { $status = \'Not registered in Autopilot\' }',
+      '    elseif ($dev.displayName -eq $name) { $status = \'Already set\' }',
+      '    else {',
+      '        $other = $all | Where-Object { $_.displayName -eq $name -and $_.id -ne $dev.id }',
+      '        if ($other) { $status = \'Name used by \' + $other[0].serialNumber + \' - skipped\' }',
+      '        elseif ($Apply) {',
+      '            try {',
+      '                $body = @{ displayName = $name } | ConvertTo-Json',
+      '                Invoke-MgGraphRequest -Method POST -Uri "https://graph.microsoft.com/v1.0/deviceManagement/windowsAutopilotDeviceIdentities/$($dev.id)/updateDeviceProperties" -Body $body -ContentType \'application/json\' | Out-Null',
+      '                $status = \'Set\'',
+      '            } catch { $status = \'Failed: \' + $_.Exception.Message }',
+      '        }',
+      '        else { $status = \'Would set (dry run)\' }',
+      '    }',
+      '    [pscustomobject]@{ SerialNumber = $serial; CurrentName = $(if ($dev) { $dev.displayName } else { \'\' }); NewName = $name; Status = $status }',
+      '}',
+      '$result | Format-Table -AutoSize',
+      'if (-not $Apply) { Write-Host \'Dry run. Run again with -Apply to write the names.\' -ForegroundColor Yellow }',
+      ''
+    ].join('\r\n');
+  }
+  function graph() {
+    var r = rows.filter(function (x) { return !x.errs.length; })[0];
+    if (!r) return '';
+    return [
+      '1) Method GET - find the device and copy its id:',
+      "https://graph.microsoft.com/v1.0/deviceManagement/windowsAutopilotDeviceIdentities?$filter=contains(serialNumber,'" + r.serial + "')",
+      '',
+      '2) Method POST - replace {id} with the id from step 1:',
+      'https://graph.microsoft.com/v1.0/deviceManagement/windowsAutopilotDeviceIdentities/{id}/updateDeviceProperties',
+      '',
+      'Request body:',
+      JSON.stringify({ displayName: r.name }, null, 2),
+      '',
+      'Expected response: 204 No Content.'
+    ].join('\n');
+  }
+  function csv() {
+    return 'SerialNumber;DeviceName;Source;Check\r\n' + rows.map(function (r) {
+      return [r.serial, r.name, r.src, r.errs.length ? r.errs.join(', ') : 'OK'].join(';');
+    }).join('\r\n') + '\r\n';
+  }
+  var OUT = {
+    ps: { f: 'Set-AutopilotDeviceName.ps1', fn: ps, hint: 'Windows PowerShell 5.1 or 7. Dry run by default; add -Apply to write. Only names without errors are in the script.' },
+    graph: { f: 'graph-explorer.txt', fn: graph, hint: 'For one device in Graph Explorer (first valid row). Clear the URL box before you paste. Graph Explorer needs consent for DeviceManagementServiceConfig.ReadWrite.All.' },
+    csv: { f: 'autopilot-device-names.csv', fn: csv, hint: 'Semicolon-separated, for your documentation or the asset list.' }
+  };
+
+  // ---------- render ----------
+  function render() {
+    var v = build();
+    $('errors').innerHTML = v.errs.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('');
+    $('warns').innerHTML = v.warns.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('');
+    $('res').innerHTML = rows.length ? '<thead><tr><th>#</th><th>Serial number</th><th>Device name</th><th>From</th><th>Check</th></tr></thead><tbody>' +
+      rows.map(function (r, i) {
+        return '<tr' + (r.errs.length ? ' class="bad"' : '') + '><td>' + (i + 1) + '</td><td>' + esc(r.serial) + '</td><td class="name">' + esc(r.name) +
+          '</td><td>' + r.src + '</td><td class="' + (r.errs.length ? 'err">' + esc(r.errs.join('; ')) : 'ok">OK') + '</td></tr>';
+      }).join('') + '</tbody>' : '';
+    $('out').value = OUT[tab].fn();
+    $('outHint').textContent = OUT[tab].hint;
+    save();
+  }
+
+  ['src', 'tpl', 'start'].forEach(function (id) { $(id).addEventListener('input', render); });
+  ['upper', 'fixedWin'].forEach(function (id) { $(id).addEventListener('change', render); });
+  $('sample').addEventListener('click', function () {
+    $('src').value = SAMPLE + '\n'; render();
+  });
+  $('file').addEventListener('change', function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    var rd = new FileReader(); rd.onload = function () { $('src').value = String(rd.result).replace(/^﻿/, ''); render(); }; rd.readAsText(f);
+  });
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-t]'); if (!b) return;
+    tab = b.dataset.t;
+    [].forEach.call($('tabs').children, function (x) { x.classList.toggle('on', x === b); });
+    render();
+  });
+  $('dl').addEventListener('click', function () {
+    var o = OUT[tab], text = $('out').value; if (!text) return;
+    var blob = new Blob([tab === 'ps' ? '﻿' + text : text], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = o.f; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  });
+  $('copy').addEventListener('click', function () {
+    var t = $('out'); t.select();
+    if (navigator.clipboard) navigator.clipboard.writeText(t.value).catch(function () { document.execCommand('copy'); }); else document.execCommand('copy');
+  });
+
+  var st = load();
+  if (st) {
+    $('src').value = st.src || ''; $('tpl').value = st.tpl || 'VIE-NB-%NUM:3%'; $('start').value = st.start || 1;
+    $('upper').checked = st.upper !== false; $('fixedWin').checked = st.fixedWin !== false;
+  } else {
+    $('src').value = '5CG1234ABC\n5CG1234ABD;VIE-KIOSK-01\nPF3XK2LM\n';
+  }
+  render();
+})();
+</script>
+{% endraw %}
