@@ -52,7 +52,8 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
   <textarea id="src" spellcheck="false"></textarea>
   <div class="actions">
     <label class="hint" style="margin:0;font-weight:400">Or load a file: <input type="file" id="file" accept=".csv,.txt"></label>
-    <button type="button" id="sample">Load example</button>
+    <button type="button" id="exList">Example: serial numbers with names</button>
+    <button type="button" id="sample">Example: hardware hash CSV</button>
   </div>
 </fieldset>
 
@@ -82,7 +83,7 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
   <div class="tabs" id="tabs">
     <button type="button" data-t="ps" class="on">PowerShell script</button>
     <button type="button" data-t="graph">Graph Explorer (one device)</button>
-    <button type="button" data-t="csv">CSV</button>
+    <button type="button" data-t="csv">CSV for your records</button>
   </div>
   <p class="hint" id="outHint"></p>
   <textarea class="out" id="out" readonly spellcheck="false"></textarea>
@@ -289,7 +290,7 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
   var OUT = {
     ps: { f: 'Set-AutopilotDeviceName.ps1', fn: ps, hint: 'Windows PowerShell 5.1 or 7. Dry run by default; add -Apply to write. Only names without errors are in the script.' },
     graph: { f: 'graph-explorer.txt', fn: graph, hint: 'For one device in Graph Explorer (first valid row). Clear the URL box before you paste. Graph Explorer needs consent for DeviceManagementServiceConfig.ReadWrite.All.' },
-    csv: { f: 'autopilot-device-names.csv', fn: csv, hint: 'Semicolon-separated, for your documentation or the asset list.' }
+    csv: { f: 'autopilot-device-names.csv', fn: csv, hint: 'Semicolon-separated, for your documentation or the asset list. Not an import file: the Autopilot CSV import in Intune only registers devices (hardware hash, group tag, assigned user) and can\'t set a device name. Use the script for that.' }
   };
 
   // ---------- render ----------
@@ -309,6 +310,8 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
 
   ['src', 'tpl', 'start'].forEach(function (id) { $(id).addEventListener('input', render); });
   ['upper', 'fixedWin'].forEach(function (id) { $(id).addEventListener('change', render); });
+  var LIST = '5CG1234ABC\n5CG1234ABD;VIE-KIOSK-01\nPF3XK2LM\n';
+  $('exList').addEventListener('click', function () { $('src').value = LIST; render(); });
   $('sample').addEventListener('click', function () {
     $('src').value = SAMPLE + '\n'; render();
   });
@@ -338,7 +341,7 @@ The page signs in nowhere and sends nothing: everything stays in your browser.</
     $('src').value = st.src || ''; $('tpl').value = st.tpl || 'VIE-NB-%NUM:3%'; $('start').value = st.start || 1;
     $('upper').checked = st.upper !== false; $('fixedWin').checked = st.fixedWin !== false;
   } else {
-    $('src').value = '5CG1234ABC\n5CG1234ABD;VIE-KIOSK-01\nPF3XK2LM\n';
+    $('src').value = LIST;
   }
   render();
 })();
