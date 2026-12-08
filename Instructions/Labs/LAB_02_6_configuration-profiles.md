@@ -31,20 +31,26 @@ All profiles: Intune admin center → Devices → Configuration → **Create** �
 
 5. **Settings catalog**: profile `Win CO SC OneDrive Settings` with OneDrive → **Silently sign in users to the OneDrive sync app with their Windows credentials** = Enabled. Assign it to `Cloud Users`.
 6. **Properties catalog**: profile `Win Inventory` with all property classes except Registry. Assign it to `All Windows 11 Devices`.
-7. CL3: Access work or school → your account → Info → **Sync**. Then check:
-    - Task Manager: **End task** is blocked.
-    - Access work or school → Info → **Create report**: the profiles are listed.
+7. CL3: Access work or school → your account → Info → **Sync**. Then check Access work or school → Info → **Create report**: the profiles are listed.
 8. Intune admin center → Devices → Windows → CL3 → **Device configuration**: status per profile. Open a profile → **Device assignment status** → **Generate report**.
+9. Test the Task Manager block as a standard user – User1 joined CL3 and is a local administrator, and the setting only applies to non-administrators:
+    - Sign out of CL3 and sign in as `User2@<your domain>` with the **password** in the **basic console** (close the enhanced session dialog). Enhanced session runs over RDP, and User2 has no Remote Desktop sign-in right on CL3.
+    - If Windows Hello setup starts, close the MFA window: the setup is canceled and you reach the desktop. Once MFA is confirmed, the PIN can no longer be skipped.
+    - Task Manager: select any process, even your own (for example Notepad) – **End task** is grayed out.
+    - Sign out and sign in again as User1.
 
 ### Checkpoint
 
 - [ ] All profiles show **Succeeded** for CL3
 - [ ] `Win Corporate Devices` preview lists CL1–CL3
+- [ ] As User2, **End task** in Task Manager is grayed out on CL3
 - [ ] CL3 restarts at 18:00
 
 **Note:** A tenant can have up to 200 assignment filters. You can't mix user and device groups in exclusions – use a filter instead.
 
 **Note:** Properties catalog data shows up in Resource Explorer after up to 24 hours.
+
+**Note:** **End processes from Task Manager** maps to `TaskManager/AllowEndTask` and blocks non-administrators only. Local administrators can still end tasks even though the policy arrived.
 
 **Note:** A device checks in about every 8 hours on its own. A manual sync or a restart speeds things up – the portal status follows the device, not the other way round.
 
