@@ -23,13 +23,19 @@ lab:
    Get-WindowsAutopilotInfoCommunity -Online
    ```
 
-3. Sign in with your tenant admin and accept the permission request for Microsoft Graph PowerShell. Wait for **1 device imported** (one to four minutes). If the sign-in times out, run the last command again.
-4. Close PowerShell and **Turn off** CL4 in Hyper-V Manager. It stays in OOBE.
+3. Sign in with your tenant admin and accept the permission request for Microsoft Graph PowerShell. If Windows offers to register the device or let your organization manage it, select **No, sign in to this app only** – a registered device makes the Entra join in Autopilot fail later. Wait for **1 device imported** (one to four minutes). If the sign-in times out, run the last command again.
+4. Read the serial number of CL4 in the same PowerShell window:
+
+   ```powershell
+   (Get-CimInstance -ClassName Win32_BIOS).SerialNumber
+   ```
+
+5. Intune admin center → Devices → Enrollment → Windows → Windows Autopilot → **Devices**: refresh until the device with this serial number shows up (manufacturer Microsoft Corporation, model Virtual Machine). Open it, set **Device name** to `CL4` and save.
+6. Close PowerShell and **Turn off** CL4 in Hyper-V Manager. It stays in OOBE.
 
 ## Prepare the profile
 
-5. Intune admin center → Devices → Enrollment → Windows → Windows Autopilot → **Devices**: refresh until CL4 shows up (manufacturer Microsoft Corporation, model Virtual Machine, with its serial number). Open it, set **Device name** to `CL4` and save.
-6. Windows Autopilot → **Deployment profiles** → Create profile → Windows PC, name `Windows Autopilot POC`:
+7. Windows Autopilot → **Deployment profiles** → Create profile → Windows PC, name `Windows Autopilot POC`:
 
    | Setting | Value |
    |---|---|
@@ -46,9 +52,9 @@ lab:
    | Apply device name template | No |
 
    Don't assign it yet.
-7. Entra admin center → Devices: the Autopilot object of CL4 (name = serial number, Microsoft Entra joined, no MDM) already exists. Groups → New group: security group `All Autopilot Devices`, membership type **Assigned**, member = this device.
-8. `Windows Autopilot POC` → Assignments → include `All Autopilot Devices`. In Windows Autopilot → Devices, wait until the profile status of CL4 changes from **Not assigned** to **Assigned** (about 5 minutes). **Sync** doesn't speed this up.
-9. Devices → Enrollment → Windows → **Enrollment Status Page** → **Default** (all users and all devices) → Properties → Settings → Edit:
+8. Entra admin center → Devices: the Autopilot object of CL4 (name = serial number, Microsoft Entra joined, no MDM) already exists. Groups → New group: security group `All Autopilot Devices`, membership type **Assigned**, member = this device.
+9. `Windows Autopilot POC` → Assignments → include `All Autopilot Devices`. In Windows Autopilot → Devices, wait until the profile status of CL4 changes from **Not assigned** to **Assigned** (about 5 minutes). **Sync** doesn't speed this up.
+10. Devices → Enrollment → Windows → **Enrollment Status Page** → **Default** (all users and all devices) → Properties → Settings → Edit:
 
    | Setting | Value |
    |---|---|
@@ -59,8 +65,8 @@ lab:
 
 ## Deploy CL4
 
-10. When the profile is **Assigned**, start CL4. Sign in as User2 and follow the Enrollment Status Page: device preparation, device setup, account setup. You can skip the Windows Hello prompt.
-11. CL4: run `hostname` and check that the Intune Management Extension is in `C:\Program Files (x86)\Microsoft Intune Management Extension`.
+11. When the profile is **Assigned**, start CL4. Sign in as User2 and follow the Enrollment Status Page: device preparation, device setup, account setup. You can skip the Windows Hello prompt.
+12. CL4: run `hostname` and check that the Intune Management Extension is in `C:\Program Files (x86)\Microsoft Intune Management Extension`.
 
 ### Checkpoint
 
@@ -83,4 +89,4 @@ lab:
 ```
 
 **Why Shift+F10 instead of audit mode:** You stay in OOBE, so CL4 needs no reset after the upload. In production you can turn Shift+F10 off in OOBE (see the Day 3 notes).
-<!-- Source: Day 3 recording 2026-10-21 PM 01:17–02:52 and Michael's decisions 2026-10-22 (the four lines from GetAP.ps1, German (Austria)). Learn: Autopilot add-devices (roles, Graph PowerShell consent), create device groups (ZTDid rule), Enrollment Status Page. Community script Get-WindowsAutopilotInfoCommunity (PowerShell Gallery). VERIFY: exact ESP setting labels and Autopilot profile field labels in the current portal. -->
+<!-- Source: Day 3 recording 2026-10-21 PM 01:17–02:52 and Michael's decisions 2026-10-22 (the four lines from GetAP.ps1, German (Austria)). Learn: Autopilot add-devices (roles, Graph PowerShell consent), create device groups (ZTDid rule), Enrollment Status Page. Community script Get-WindowsAutopilotInfoCommunity (PowerShell Gallery). VERIFY: WAM dialog link text 'No, sign in to this app only' (Michael 2026-12-21: WAM now offers device registration during the -Online sign-in); exact ESP setting labels and Autopilot profile field labels in the current portal. -->
