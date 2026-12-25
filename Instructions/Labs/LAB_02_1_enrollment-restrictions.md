@@ -10,16 +10,18 @@ lab:
 **Estimated time:** 15 minutes
 <!-- VERIFY: duration -->
 
-**Goal:** Control how many devices a user can enroll and which iOS/iPadOS versions may enroll at all.
+**Goal:** Control how many devices a user can enroll and which iOS/iPadOS versions may enroll at all, and turn on MDM auto-enrollment for Windows.
 
 1. Intune admin center → Devices → Enrollment → **Device limit restriction** → **Create restriction**: name `10 Devices for Cloud Users`, device limit **10**, assigned to `Cloud Users`.
 2. Look at the list of device limit restrictions: your new restriction sits above the default restriction.
 3. Intune admin center → Devices → Enrollment → **Device platform restriction** → **iOS/iPadOS restrictions** tab → **Create restriction**: name `iOS 26 for Cloud Users`, MDM **Allow**, minimum version `26.0`, assigned to `Cloud Users`.
+4. Intune admin center → Devices → Enrollment → Windows → **Automatic Enrollment**: set the **MDM user scope** to **All**. Leave the MAM user scope at **None** and don't change the MDM URLs. You find the same setting in the Entra admin center → Entra ID → Mobility (MDM and MAM) → Microsoft Intune.
 
 ### Checkpoint
 
 - [ ] `10 Devices for Cloud Users` has priority 1, the default restriction is last
 - [ ] `iOS 26 for Cloud Users` is assigned to `Cloud Users`
+- [ ] MDM user scope is **All**
 
 **Note:** The device limit can be set from 1 to 15. In a normal tenant the default restriction allows 5 devices; your course tenant ships with 15.
 
