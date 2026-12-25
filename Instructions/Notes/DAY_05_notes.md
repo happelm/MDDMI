@@ -25,6 +25,7 @@ title: 'Day 5 notes – iOS/iPadOS'
 | Automated device enrollment (ADE) | corporate | the device, supervised | yes |
 
 - **Account-driven user enrollment** needs **managed Apple accounts** and a **service discovery file** on your web server: `https://<domain>/.well-known/com.apple.remotemanagement` (JSON, no file extension). Authenticator handles the just-in-time registration. Federating Apple Business with Microsoft Entra ID is a **best practice**, not a requirement – with federation you don't create managed Apple accounts one by one.
+- **iOS/iPadOS 27.2:** when Microsoft Authenticator is already installed, account-driven user enrollment can show a **Remove Existing App** screen. Users select **Skip**, not **Remove App** – removing it can delete their stored accounts and MFA information. Put this into the onboarding guide and tell the help desk.
 - **Web-based device enrollment** runs on the Company Portal website instead of the Company Portal app, uses just-in-time registration and needs no managed Apple account. iOS/iPadOS 15 or later.
 - For user-based enrollment you can let the user choose: **Determine based on user choice**.
 - App protection policies apply on every option. Apple's data separation in user enrollment doesn't cover the inside of Microsoft apps.

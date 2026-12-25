@@ -86,6 +86,6 @@ No. User1 is synced from AD, and synced attributes are read-only in Entra ID –
 <details markdown="1">
 <summary><strong>12. Your new Windows devices are Entra joined with automatic enrollment. Do you still need the <code>enterpriseenrollment</code> CNAME – and what changes in 2027?</strong></summary>
 
-Not for them. The CNAMEs only matter for enrollment without automatic enrollment, where Windows has to find the enrollment server from the user's email address. Microsoft ends CNAME auto-discovery for Windows MDM-only enrollment on or soon after January 15, 2027 (MC1509780) – then users enter the server address manually. Entra join with automatic enrollment doesn't use it. Whoever can edit these DNS records can still break Microsoft 365 for the whole company, so protect access to your DNS provider. (Lab 1.2)
+Not for them. The CNAMEs only matter for enrollment without automatic enrollment, where Windows has to find the enrollment server from the user's email address. Microsoft ends CNAME auto-discovery for Windows MDM-only enrollment on or soon after December 15, 2026 (MC1509780) – then users enter the server address manually. Entra join with automatic enrollment doesn't use it. Whoever can edit these DNS records can still break Microsoft 365 for the whole company, so protect access to your DNS provider. (Lab 1.2)
 
 </details>
